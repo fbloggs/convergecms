@@ -37,6 +37,9 @@ class ImportPortlandSite extends Command
     /** Dead links on the source site and where they should point instead. */
     protected const LINK_FIXES = ['/beliefs' => '/about'];
 
+    /** Intro for the contact form, in the source site's own words (its homepage "Still have questions?" band). */
+    protected const CONTACT_INTRO = '<p>We’d love to hear from you. Send us a message and someone will get back to you personally — no automated responses, no pressure.</p>';
+
     protected string $path;
 
     /** @var array<string, string> captured "media/..." path => public disk path */
@@ -213,19 +216,41 @@ class ImportPortlandSite extends Command
 
     protected function importContentPage(array $entry, PageStatus $status, int $order): Page
     {
-        $html = file_get_contents("{$this->path}/{$entry['files']['html']}");
-        $html = $this->cleanHtml($html, $entry['title']);
+        $raw = file_get_contents("{$this->path}/{$entry['files']['html']}");
+        $html = $this->cleanHtml($raw, $entry['title']);
         $doc = trim(strip_tags($html)) === '' ? null : RichContentRenderer::make($html)->toArray();
 
-        return $this->savePage($entry['slug'], [
+        $attributes = [
             'title'            => $entry['title'],
             'template'         => PageTemplate::Default,
             'status'           => $status,
             'is_homepage'      => false,
             'sort_order'       => $order,
             'content'          => $doc ?: null,
+            'sections'         => null,
             'meta_description' => Str::limit($entry['excerpt'] ?? '', 155, '…') ?: null,
-        ], $status);
+        ];
+
+        // Pages that had a Contact Form 7 form become a Sections page with the CMS contact form.
+        if (str_contains($raw, 'wp-block-contact-form-7')) {
+            $attributes = array_merge($attributes, [
+                'template'         => PageTemplate::Sections,
+                'content'          => null,
+                'sections'         => array_values(array_filter([
+                    $doc ? $this->section('text', ['heading' => $entry['title'], 'body' => trim(strip_tags($html, '<p><a><strong><em><ul><ol><li><br>')), 'divider' => true, 'anchor' => null]) : null,
+                    $this->section('contact_form', [
+                        'heading'         => $entry['title'],
+                        'body'            => self::CONTACT_INTRO,
+                        'button_label'    => 'Send message',
+                        'success_message' => 'Thank you — your message has been sent. Someone will get back to you personally soon.',
+                        'anchor'          => 'contact-form',
+                    ]),
+                ])),
+                'meta_description' => 'Send the Portland Christadelphians a message.',
+            ]);
+        }
+
+        return $this->savePage($entry['slug'], $attributes, $status);
     }
 
     protected function cleanHtml(string $html, string $title): string

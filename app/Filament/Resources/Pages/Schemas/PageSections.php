@@ -32,6 +32,7 @@ class PageSections
                 static::features(),
                 static::imageText(),
                 static::callToAction(),
+                static::contactForm(),
             ])
             ->collapsible()
             ->cloneable()
@@ -148,6 +149,30 @@ class PageSections
                 ...static::button(),
                 static::anchor(),
             ]);
+    }
+
+    protected static function contactForm(): Block
+    {
+        return Block::make('contact_form')
+            ->label(fn (?array $state) => static::label('Contact form', $state))
+            ->icon(Heroicon::OutlinedEnvelope)
+            ->schema([
+                TextInput::make('heading')->required()->default('Get in touch'),
+                static::richText('body')->label('Intro text'),
+                Grid::make(2)->schema([
+                    TextInput::make('button_label')->default('Send message')->required(),
+                    TextInput::make('success_message')
+                        ->default('Thank you — your message has been sent. Someone will get back to you soon.')
+                        ->required(),
+                ]),
+                TextInput::make('anchor')
+                    ->label('Anchor ID')
+                    ->default('contact-form')
+                    ->disabled()
+                    ->dehydrated()
+                    ->helperText('Fixed, so the page scrolls back to the form after sending.'),
+            ])
+            ->maxItems(1);
     }
 
     // ── Shared fields ────────────────────────────────────────────────────────

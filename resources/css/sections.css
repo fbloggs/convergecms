@@ -200,3 +200,61 @@
 
 .cms-sections .cms-cta-details { margin-top: 2rem; font-size: 1rem; }
 .cms-sections .cms-cta-details p { margin-bottom: 0.5rem; }
+
+/* ── Contact form ── */
+.cms-sections .cms-contact { background: var(--cms-warm-white); padding: 6rem 2rem; }
+.cms-sections .cms-contact-inner { max-width: 600px; margin: 0 auto; }
+.cms-sections .cms-contact h2 { text-align: center; font-size: clamp(1.9rem, 4vw, 2.8rem); }
+.cms-sections .cms-contact-intro { text-align: center; font-size: 1.1rem; color: #4a4035; margin-bottom: 2.5rem; }
+.cms-sections .cms-contact-form { text-align: left; }
+.cms-sections .cms-contact-form .cms-button-row { text-align: center; }
+.cms-sections .cms-field { margin-bottom: 1.5rem; }
+.cms-sections .cms-field label {
+    display: block;
+    font-weight: 600;
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+    color: var(--cms-text);
+    margin-bottom: 0.4rem;
+}
+.cms-sections .cms-field label span { color: var(--cms-gold-dark); }
+.cms-sections .cms-field .cms-optional { font-weight: 300; color: var(--cms-muted); letter-spacing: 0; }
+.cms-sections .cms-field input,
+.cms-sections .cms-field textarea {
+    width: 100%;
+    font: inherit;
+    font-weight: 400;
+    color: var(--cms-text);
+    background: #fff;
+    border: 1px solid #d4cab8;
+    padding: 0.75rem 0.9rem;
+    border-radius: 0;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.cms-sections .cms-field textarea { resize: vertical; min-height: 9rem; }
+.cms-sections .cms-field input:focus,
+.cms-sections .cms-field textarea:focus {
+    outline: none;
+    border-color: var(--cms-gold);
+    box-shadow: 0 0 0 3px rgba(176, 141, 87, 0.2);
+}
+.cms-sections .cms-field.has-error input,
+.cms-sections .cms-field.has-error textarea { border-color: #a63d2f; }
+.cms-sections .cms-field-error { color: #a63d2f; font-size: 0.9rem; margin-top: 0.35rem; }
+.cms-sections .cms-contact-errors {
+    border-left: 3px solid #a63d2f;
+    background: #fbefec;
+    color: #7a2a20;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1.5rem;
+}
+.cms-sections .cms-contact-success {
+    text-align: center;
+    border: 1px solid var(--cms-gold);
+    background: #fff;
+    padding: 2rem 1.5rem;
+    font-size: 1.1rem;
+    color: var(--cms-text);
+}
+.cms-sections .cms-btn-dark { cursor: pointer; }
+.cms-sections .cms-contact-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
