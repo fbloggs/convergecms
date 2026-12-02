@@ -1,0 +1,209 @@
+/*
+ * Site theme: Portland Christadelphians design applied to the whole public site
+ * (header, footer and text pages). Page-builder sections live in sections.css.
+ * Unlayered on purpose so it overrides Tailwind utilities in the shared partials.
+ */
+
+:root {
+    --cms-cream: #faf7f2;
+    --cms-warm-white: #fff9f3;
+    --cms-stone: #e8e0d4;
+    --cms-stone-line: #d4cab8;
+    --cms-text: #2c2519;
+    --cms-body: #4a4035;
+    --cms-muted: #7a6e62;
+    --cms-gold: #b08d57;
+    --cms-gold-dark: #8a6d3f;
+    --cms-dark: #1a1410;
+    --cms-serif: 'Lora', Georgia, serif;
+    --cms-sans: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+}
+
+body.cms-site {
+    font-family: var(--cms-sans);
+    color: var(--cms-text);
+    background: var(--cms-cream);
+}
+
+/* ── Header ── */
+.cms-header {
+    background: #fff;
+    border-bottom-color: var(--cms-stone);
+}
+.cms-header .cms-site-title {
+    font-family: var(--cms-serif);
+    font-weight: 600;
+    font-size: 1.35rem;
+    color: var(--cms-text);
+}
+.cms-header .cms-site-title:hover { color: var(--cms-gold-dark); }
+.cms-header nav ul a {
+    font-family: var(--cms-sans);
+    font-size: 0.95rem;
+    font-weight: 400;
+    color: #515151;
+    border-radius: 0;
+}
+.cms-header nav ul a:hover { color: var(--cms-gold-dark); background: transparent; }
+.cms-header nav ul a[aria-current="page"] { color: var(--cms-gold-dark); }
+.cms-header nav ul ul {
+    border-color: var(--cms-stone);
+    border-radius: 0;
+    box-shadow: 0 8px 24px rgba(44, 37, 25, 0.08);
+}
+.cms-header nav ul ul a:hover { background: var(--cms-cream); }
+
+/* ── Footer ── */
+.cms-footer {
+    background: var(--cms-dark);
+    border-top: 0;
+}
+.cms-footer p,
+.cms-footer a { color: rgba(255, 255, 255, 0.6); font-family: var(--cms-sans); }
+.cms-footer a:hover { color: var(--cms-gold); }
+
+/* ── Text pages: title band ── */
+.cms-page-hero {
+    background: var(--cms-warm-white);
+    border-bottom: 1px solid var(--cms-stone);
+    padding: 5rem 2rem 3.5rem;
+    text-align: center;
+}
+.cms-page-hero h1 {
+    font-family: var(--cms-serif);
+    font-weight: 400;
+    font-size: clamp(2.2rem, 5vw, 3.2rem);
+    line-height: 1.2;
+    color: var(--cms-text);
+}
+.cms-page-hero .cms-divider {
+    width: 48px;
+    height: 2px;
+    background: var(--cms-gold);
+    margin: 1.5rem auto 0;
+}
+.cms-page-hero .cms-page-excerpt {
+    max-width: 600px;
+    margin: 1.5rem auto 0;
+    font-size: 1.15rem;
+    font-weight: 300;
+    color: var(--cms-muted);
+}
+
+.cms-page-body {
+    padding: 4rem 2rem 6rem;
+}
+.cms-page-body.is-narrow > .cms-prose { max-width: 720px; margin: 0 auto; }
+.cms-page-body.is-wide { max-width: 80rem; margin: 0 auto; }
+
+/* ── Article typography ── */
+.cms-prose {
+    font-family: var(--cms-sans);
+    font-weight: 300;
+    font-size: 1.1rem;
+    line-height: 1.8;
+    color: var(--cms-body);
+}
+.cms-prose > :first-child { margin-top: 0; }
+.cms-prose p { margin: 0 0 1.25rem; }
+.cms-prose strong { font-weight: 600; color: var(--cms-text); }
+.cms-prose em { font-style: italic; }
+
+.cms-prose h2,
+.cms-prose h3 {
+    font-family: var(--cms-serif);
+    font-weight: 400;
+    line-height: 1.3;
+    color: var(--cms-text);
+}
+.cms-prose h2 { font-size: clamp(1.6rem, 3vw, 2rem); margin: 3rem 0 1rem; }
+.cms-prose h3 { font-size: 1.4rem; margin: 2.5rem 0 0.75rem; }
+.cms-prose h2::after {
+    content: '';
+    display: block;
+    width: 36px;
+    height: 2px;
+    background: var(--cms-gold);
+    margin-top: 0.85rem;
+}
+
+/* Small headings: gold eyebrow style (e.g. service times, list titles). */
+.cms-prose h4,
+.cms-prose h5,
+.cms-prose h6 {
+    font-family: var(--cms-sans);
+    font-weight: 600;
+    font-size: 0.85rem;
+    line-height: 1.9;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--cms-gold-dark);
+    margin: 2.25rem 0 0.75rem;
+}
+
+.cms-prose a {
+    color: var(--cms-gold-dark);
+    font-weight: 400;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(176, 141, 87, 0.45);
+    transition: color 0.2s, border-color 0.2s;
+}
+.cms-prose a:hover { color: var(--cms-dark); border-color: var(--cms-dark); }
+
+.cms-prose ul,
+.cms-prose ol { margin: 0 0 1.5rem; padding-left: 1.4rem; }
+.cms-prose ul { list-style: none; padding-left: 0; }
+.cms-prose ul > li { position: relative; padding-left: 1.5rem; }
+.cms-prose ul > li::before {
+    content: '';
+    position: absolute;
+    left: 0.2rem;
+    top: 0.8em;
+    width: 6px;
+    height: 6px;
+    background: var(--cms-gold);
+    transform: rotate(45deg);
+}
+.cms-prose ol { list-style: decimal; }
+.cms-prose ol > li::marker { color: var(--cms-gold-dark); font-weight: 600; }
+.cms-prose li { margin-bottom: 0.5rem; }
+.cms-prose li > p { margin: 0; }
+
+.cms-prose blockquote {
+    margin: 2rem 0;
+    padding: 0.25rem 0 0.25rem 1.5rem;
+    border-left: 2px solid var(--cms-gold);
+    font-family: var(--cms-serif);
+    font-style: italic;
+    font-size: 1.2rem;
+    color: var(--cms-text);
+}
+
+.cms-prose hr {
+    width: 48px;
+    height: 2px;
+    border: 0;
+    background: var(--cms-gold);
+    margin: 3rem auto;
+}
+
+.cms-prose img { max-width: 100%; height: auto; margin: 2rem 0; }
+
+.cms-prose table { width: 100%; border-collapse: collapse; margin: 2rem 0; font-size: 1rem; }
+.cms-prose th,
+.cms-prose td { border-bottom: 1px solid var(--cms-stone); padding: 0.6rem 0.75rem; text-align: left; }
+.cms-prose th { font-weight: 600; color: var(--cms-text); background: var(--cms-warm-white); }
+
+.cms-prose code {
+    font-size: 0.9em;
+    background: var(--cms-stone);
+    padding: 0.1em 0.35em;
+}
+.cms-prose pre {
+    background: var(--cms-dark);
+    color: #f3ede4;
+    padding: 1.25rem;
+    overflow-x: auto;
+    margin: 2rem 0;
+}
+.cms-prose pre code { background: none; padding: 0; }

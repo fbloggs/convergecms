@@ -19,7 +19,7 @@
     {{-- Body content --}}
     @if ($page->content)
         <section class="max-w-5xl mx-auto px-4 sm:px-6 py-16">
-            <div class="prose prose-lg prose-gray max-w-none">
+            <div class="cms-prose">
                 {!! \App\Support\TiptapRenderer::toHtml($page->content) !!}
             </div>
         </section>

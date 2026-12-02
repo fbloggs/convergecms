@@ -11,6 +11,7 @@
             $item->css_class,
         ])
         @if ($item->target === '_blank') rel="noopener noreferrer" @endif
+        @if (rtrim(url($item->resolvedUrl()), '/') === rtrim(url()->current(), '/')) aria-current="page" @endif
     >
         {{ $item->title }}
         @if ($item->children->isNotEmpty() && $depth === 0)

@@ -5,7 +5,7 @@
     @fonts
     @stack('head')
 </head>
-<body class="min-h-screen flex flex-col bg-white text-gray-900 antialiased">
+<body class="cms-site min-h-screen flex flex-col antialiased">
 
     @include('layouts.partials._nav')
 
