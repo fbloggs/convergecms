@@ -1,3 +1,9 @@
+# Server default is 2M, below the CMS's 10 MB image limit (Livewire allows 12 MB).
+<IfModule php_module>
+    php_value upload_max_filesize 12M
+    php_value post_max_size 13M
+</IfModule>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes

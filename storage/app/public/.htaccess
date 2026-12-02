@@ -1,0 +1,25 @@
+# Public uploads (served at /storage via the public/storage symlink).
+# Nothing in here is ever code: never execute it, never list it, never let a
+# browser treat it as a page. This is the defence against the classic
+# "upload shell.php, then request it" attack, independent of app validation.
+
+Options -Indexes -ExecCGI -Includes
+
+# Refuse to serve anything that a server or browser could run.
+<FilesMatch "(?i)\.(php[0-9]?|pht|phtml|phar|phps|inc|cgi|pl|py|rb|sh|bash|asp|aspx|jsp|shtml|html?|xhtml|xml|svgz?|js|mjs|swf|htaccess)$">
+    Require all denied
+</FilesMatch>
+
+# Belt and braces: drop any handler mapping so a file that slipped past the
+# rule above would be sent as bytes, not executed.
+RemoveHandler .php .phtml .phar .pht .cgi .pl .py
+RemoveType .php .phtml .phar .pht
+<IfModule php_module>
+    php_flag engine off
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"
+    Header always set Cross-Origin-Resource-Policy "same-site"
+</IfModule>

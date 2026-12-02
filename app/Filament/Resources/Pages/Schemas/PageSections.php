@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Pages\Schemas;
 
+use App\Models\MediaAsset;
 use Filament\Forms\Components\Builder;
 use Filament\Forms\Components\Builder\Block;
 use Filament\Forms\Components\FileUpload;
@@ -182,6 +183,7 @@ class PageSections
         return FileUpload::make($name)
             ->label($label)
             ->image()
+            ->acceptedFileTypes(MediaAsset::ACCEPTED_MIME_TYPES) // image() alone allows SVG (stored XSS)
             ->imageEditor()
             ->disk('public')
             ->directory('sections')
