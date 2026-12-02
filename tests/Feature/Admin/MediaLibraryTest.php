@@ -2,12 +2,19 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Enums\PageStatus;
+use App\Enums\PageTemplate;
 use App\Enums\UserRole;
+use App\Exceptions\MediaInUseException;
+use App\Filament\Forms\MediaPicker;
 use App\Filament\Resources\MediaAssets\Pages\ManageMediaAssets;
+use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Models\MediaAsset;
+use App\Models\Page;
 use App\Models\User;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -151,6 +158,134 @@ class MediaLibraryTest extends TestCase
             fn () => $asset->addMedia($this->svg())->toMediaCollection('file'),
             FileUnacceptableForCollection::class,
         );
+    }
+
+    // ── Page sections ↔ Media Library ────────────────────────────────────────
+
+    protected function asset(string $title = 'Chapel', ?string $alt = null): MediaAsset
+    {
+        $asset = MediaAsset::create(['title' => $title, 'alt_text' => $alt]);
+        $asset->addMedia(UploadedFile::fake()->image('chapel.jpg', 40, 30))->toMediaCollection('file', 'public');
+
+        return $asset;
+    }
+
+    protected function sectionsPage(array $sections, string $title = 'Welcome'): Page
+    {
+        return Page::create([
+            'title' => $title, 'status' => PageStatus::Published, 'is_homepage' => true,
+            'template' => PageTemplate::Sections, 'sections' => $sections,
+        ]);
+    }
+
+    public function test_editor_picks_a_library_image_for_a_section_and_it_renders_with_library_alt_text(): void
+    {
+        $asset = $this->asset('Chapel', alt: 'Our chapel at dusk');
+        $page = $this->sectionsPage([['type' => 'image_text', 'data' => ['heading' => 'Who are we?', 'image_position' => 'left']]]);
+
+        $this->actingAs($this->user(UserRole::ContentEditor));
+        $lw = Livewire::test(EditPage::class, ['record' => $page->getRouteKey()]);
+        $key = array_key_first($lw->get('data.sections'));
+
+        $lw->fillForm(["sections.{$key}.data.image_id" => $asset->id])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame($asset->id, (int) $page->fresh()->sections[0]['data']['image_id']);
+
+        $this->get('/')->assertOk()
+            ->assertSee($asset->url(), false)
+            ->assertSee('alt="Our chapel at dusk"', false);
+    }
+
+    public function test_section_image_must_exist_in_the_library(): void
+    {
+        $page = $this->sectionsPage([['type' => 'hero', 'data' => ['heading' => 'Hi']]]);
+
+        $this->actingAs($this->user(UserRole::SiteAdmin));
+        $lw = Livewire::test(EditPage::class, ['record' => $page->getRouteKey()]);
+        $key = array_key_first($lw->get('data.sections'));
+
+        $lw->fillForm(["sections.{$key}.data.background_image_id" => 99999])
+            ->call('save')
+            ->assertHasFormErrors(["sections.{$key}.data.background_image_id"]);
+    }
+
+    public function test_picker_uploads_a_new_image_into_the_library_and_selects_it(): void
+    {
+        $page = $this->sectionsPage([['type' => 'hero', 'data' => ['heading' => 'Hi']]]);
+
+        $this->actingAs($this->user(UserRole::ContentEditor));
+        $lw = Livewire::test(EditPage::class, ['record' => $page->getRouteKey()]);
+        $key = array_key_first($lw->get('data.sections'));
+
+        $lw->callAction(
+            TestAction::make('createOption')->schemaComponent("sections.{$key}.data.background_image_id"),
+            data: ['title' => 'New hero', 'alt_text' => 'Hills', 'file' => UploadedFile::fake()->image('hero.jpg', 60, 40)],
+        )->assertHasNoActionErrors();
+
+        $asset = MediaAsset::firstWhere('title', 'New hero');
+        $this->assertNotNull($asset?->file(), 'Upload should be stored in the library');
+        $this->assertSame($asset->id, (int) $lw->get("data.sections.{$key}.data.background_image_id"));
+    }
+
+    public function test_picker_labels_escape_image_titles(): void
+    {
+        $asset = $this->asset('<img src=x onerror=alert(1)>');
+        $label = (new \ReflectionMethod(MediaPicker::class, 'label'))->invoke(null, $asset);
+
+        $this->assertStringNotContainsString('<img src=x', $label);
+        $this->assertStringContainsString('&lt;img src=x onerror=alert(1)&gt;', $label);
+    }
+
+    public function test_image_used_on_a_page_cannot_be_deleted(): void
+    {
+        $used = $this->asset('Used');
+        $unused = $this->asset('Unused');
+        $this->sectionsPage([['type' => 'hero', 'data' => ['heading' => 'Hi', 'background_image_id' => $used->id]]], 'Welcome');
+
+        $this->actingAs($this->user(UserRole::SiteAdmin));
+
+        Livewire::test(ManageMediaAssets::class)
+            ->assertSee('Welcome') // "Used on" column
+            ->callAction(TestAction::make(DeleteAction::class)->table($used))
+            ->assertNotified('Image is in use')
+            ->callTableBulkAction(DeleteBulkAction::class, [$used, $unused])
+            ->assertNotified('Image is in use');
+
+        $this->assertModelExists($used);
+        $this->assertModelExists($unused, 'A bulk delete containing an in-use image deletes nothing');
+
+        // The model refuses too, whatever the caller.
+        $this->assertThrows(fn () => $used->delete(), MediaInUseException::class);
+
+        Livewire::test(ManageMediaAssets::class)->callAction(TestAction::make(DeleteAction::class)->table($unused));
+        $this->assertModelMissing($unused);
+    }
+
+    public function test_migration_moves_old_section_image_paths_into_the_library(): void
+    {
+        Storage::disk('public')->put('sections/portland-hero.png', UploadedFile::fake()->image('x.png')->get());
+        $page = $this->sectionsPage([
+            ['type' => 'hero', 'data' => ['heading' => 'Hi', 'background_image' => 'sections/portland-hero.png']],
+            ['type' => 'image_text', 'data' => ['heading' => 'About', 'image' => 'sections/gone.png', 'image_alt' => 'x']],
+        ]);
+
+        $migration = require database_path('migrations/2026_12_02_200000_move_section_images_to_media_library.php');
+        $migration->up();
+
+        [$hero, $about] = array_column($page->fresh()->sections, 'data');
+        $asset = MediaAsset::find($hero['background_image_id']);
+        $this->assertSame('Welcome — hero background', $asset->title);
+        $this->assertArrayNotHasKey('background_image', $hero);
+        $this->assertNull($about['image_id'], 'A missing file is dropped, not fatal');
+        Storage::disk('public')->assertExists('sections/portland-hero.png'); // original kept
+
+        $migration->up(); // idempotent
+        $this->assertSame(1, MediaAsset::count());
+
+        $migration->down();
+        $this->assertSame($asset->file()->getPathRelativeToRoot(), $page->fresh()->sections[0]['data']['background_image']);
     }
 
     // ── Livewire temporary-upload endpoint ───────────────────────────────────

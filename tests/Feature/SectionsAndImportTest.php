@@ -8,9 +8,11 @@ use App\Enums\PageTemplate;
 use App\Enums\UserRole;
 use App\Filament\Resources\Pages\PageResource;
 use App\Models\Menu;
+use App\Models\MediaAsset;
 use App\Models\Page;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -38,8 +40,19 @@ class SectionsAndImportTest extends TestCase
 
     // ── Sections template ────────────────────────────────────────────────────
 
+    protected function libraryImage(string $title, ?string $alt = null): MediaAsset
+    {
+        $asset = MediaAsset::create(['title' => $title, 'alt_text' => $alt]);
+        $asset->addMedia(UploadedFile::fake()->image(strtolower($title).'.png'))->toMediaCollection('file', 'public');
+
+        return $asset;
+    }
+
     public function test_sections_template_renders_every_section_type(): void
     {
+        $bg = $this->libraryImage('Hero');
+        $people = $this->libraryImage('People', alt: 'Library alt text');
+
         Page::create([
             'title'       => 'Home',
             'status'      => PageStatus::Published,
@@ -47,7 +60,7 @@ class SectionsAndImportTest extends TestCase
             'template'    => PageTemplate::Sections,
             'sections'    => [
                 ['type' => 'hero', 'data' => [
-                    'background_image' => 'sections/bg.png', 'eyebrow' => 'Portland, Oregon',
+                    'background_image_id' => $bg->id, 'eyebrow' => 'Portland, Oregon',
                     'heading' => 'Following Jesus,', 'heading_emphasis' => 'Together',
                     'text' => 'A small community.', 'button_label' => 'Come Visit Us', 'button_url' => '#visit',
                 ]],
@@ -57,7 +70,7 @@ class SectionsAndImportTest extends TestCase
                     ['icon' => '🤝', 'title' => 'We belong', 'text' => 'Same people.'],
                 ]]],
                 ['type' => 'image_text', 'data' => [
-                    'image' => 'sections/people.png', 'image_alt' => 'Community gathering', 'image_position' => 'right',
+                    'image_id' => $people->id, 'image_alt' => 'Community gathering', 'image_position' => 'right',
                     'heading' => 'Who are we?', 'body' => '<p>Since the 1860s.</p>', 'link_label' => 'Learn more', 'link_url' => '/about',
                 ]],
                 ['type' => 'call_to_action', 'data' => [
@@ -74,7 +87,8 @@ class SectionsAndImportTest extends TestCase
             ->assertOk()
             ->assertSee('Following Jesus,')
             ->assertSee('<em>Together</em>', false)
-            ->assertSee(Storage::disk('public')->url('sections/bg.png'), false)
+            ->assertSee($bg->url(), false)
+            ->assertSee($people->url(), false)
             ->assertSee('<em>Christadelphians</em>', false)
             ->assertSee('We learn')
             ->assertSee('We belong')
@@ -130,8 +144,12 @@ class SectionsAndImportTest extends TestCase
         $this->assertSame('Following Jesus,', $hero['heading']);
         $this->assertSame('Together', $hero['heading_emphasis']);
         $this->assertSame('#visit', $hero['button_url']);
-        Storage::disk('public')->assertExists($hero['background_image']);
-        Storage::disk('public')->assertExists($about['image']);
+        $heroImage = MediaAsset::find($hero['background_image_id']);
+        $aboutImage = MediaAsset::find($about['image_id']);
+        Storage::disk('public')->assertExists($heroImage->file()->getPathRelativeToRoot());
+        Storage::disk('public')->assertExists($aboutImage->file()->getPathRelativeToRoot());
+        $this->assertSame('Community gathering', $aboutImage->alt_text);
+        $this->assertSame(2, MediaAsset::count(), 'Re-running must reuse library images, not duplicate them');
         $this->assertStringContainsString('<em>Christadelphian</em>', $text['body']);
         $this->assertSame(['We gather', 'We learn'], array_column($features['items'], 'title'));
         $this->assertSame('/about', $about['link_url'], 'Dead /beliefs link is pointed at /about');

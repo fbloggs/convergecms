@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Enums\MenuItemType;
 use App\Enums\PageStatus;
 use App\Enums\PageTemplate;
+use App\Models\MediaAsset;
 use App\Models\Menu;
 use App\Models\MenuItem;
 use App\Models\Page;
@@ -14,7 +15,6 @@ use DOMXPath;
 use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -41,9 +41,6 @@ class ImportPortlandSite extends Command
     protected const CONTACT_INTRO = '<p>We’d love to hear from you. Send us a message and someone will get back to you personally — no automated responses, no pressure.</p>';
 
     protected string $path;
-
-    /** @var array<string, string> captured "media/..." path => public disk path */
-    protected array $images = [];
 
     public function handle(): int
     {
@@ -124,7 +121,7 @@ class ImportPortlandSite extends Command
         $btn = $one('.//a[contains(@class,"btn")]', $hero);
         preg_match('/\.hero-bg\s*\{[^}]*url\([\'"]?([^\'")]+)/s', $css, $bg);
         $sections[] = $this->section('hero', [
-            'background_image' => isset($bg[1]) ? $this->image($bg[1]) : null,
+            'background_image_id' => isset($bg[1]) ? $this->image($bg[1], 'Portland homepage hero') : null,
             'eyebrow'          => $text($one('.//*[contains(@class,"hero-eyebrow")]', $hero)),
             'heading'          => trim(str_replace($emphasis?->textContent ?? '', '', $h1->textContent)),
             'heading_emphasis' => $text($emphasis),
@@ -163,7 +160,7 @@ class ImportPortlandSite extends Command
         $aboutText = $one('.//div[contains(@class,"about-text")]', $about);
         $link = $one('.//a[contains(@class,"about-link")]', $about);
         $sections[] = $this->section('image_text', [
-            'image'          => $img ? $this->image($img->getAttribute('src')) : null,
+            'image_id'       => $img ? $this->image($img->getAttribute('src'), 'Portland homepage — Who are we?', $img->getAttribute('alt')) : null,
             'image_alt'      => $img?->getAttribute('alt'),
             'image_position' => 'left',
             'heading'        => $text($one('.//h2', $aboutText)),
@@ -333,8 +330,8 @@ class ImportPortlandSite extends Command
         return $page;
     }
 
-    /** Copies a captured image to the public disk once and returns its disk path. */
-    protected function image(string $src): string
+    /** Adds a captured image to the Media Library (once) and returns its MediaAsset id. */
+    protected function image(string $src, string $title, ?string $alt = null): int
     {
         if (! preg_match('#wp-content/uploads/(.+)$#', parse_url($src, PHP_URL_PATH) ?? $src, $m)) {
             throw new RuntimeException("Not an uploads image: {$src}");
@@ -346,9 +343,7 @@ class ImportPortlandSite extends Command
             throw new RuntimeException("Captured image missing: {$local}");
         }
 
-        return $this->images[$local] ??= tap('sections/portland-'.basename($local), function (string $target) use ($local) {
-            Storage::disk('public')->put($target, file_get_contents($local), 'public');
-        });
+        return MediaAsset::importFile($local, $title, 'portland-'.basename($local), $alt ?: null)->getKey();
     }
 
     protected function link(?string $href): ?string

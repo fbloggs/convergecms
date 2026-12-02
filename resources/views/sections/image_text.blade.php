@@ -1,9 +1,10 @@
-@php($img = filled($data['image'] ?? null) ? Storage::disk('public')->url($data['image']) : null)
+@php($asset = is_numeric($data['image_id'] ?? null) ? \App\Models\MediaAsset::with('media')->find($data['image_id']) : null)
+@php($img = $asset?->url())
 <section class="cms-image-text" @if (filled($data['anchor'] ?? null)) id="{{ $data['anchor'] }}" @endif>
     <div @class(['cms-image-text-inner', 'is-image-right' => ($data['image_position'] ?? 'left') === 'right'])>
         <div class="cms-image-text-image">
             @if ($img)
-                <img src="{{ $img }}" alt="{{ $data['image_alt'] ?? '' }}" loading="lazy">
+                <img src="{{ $img }}" alt="{{ filled($data['image_alt'] ?? null) ? $data['image_alt'] : ($asset?->alt_text ?? '') }}" loading="lazy">
             @endif
         </div>
         <div class="cms-image-text-body">

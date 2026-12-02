@@ -1,4 +1,4 @@
-@php($bg = filled($data['background_image'] ?? null) ? Storage::disk('public')->url($data['background_image']) : null)
+@php($bg = \App\Models\MediaAsset::urlFor($data['background_image_id'] ?? null))
 <section class="cms-hero" @if (filled($data['anchor'] ?? null)) id="{{ $data['anchor'] }}" @endif>
     @if ($bg)
         <div class="cms-hero-bg" style="background-image: url('{{ $bg }}')"></div>

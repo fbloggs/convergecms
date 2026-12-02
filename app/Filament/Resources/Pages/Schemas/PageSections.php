@@ -2,10 +2,9 @@
 
 namespace App\Filament\Resources\Pages\Schemas;
 
-use App\Models\MediaAsset;
+use App\Filament\Forms\MediaPicker;
 use Filament\Forms\Components\Builder;
 use Filament\Forms\Components\Builder\Block;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
@@ -19,7 +18,8 @@ use Filament\Support\Icons\Heroicon;
  * Page-builder sections for the "Sections" template.
  *
  * Each block type is rendered on the site by resources/views/sections/{type}.blade.php.
- * Images are stored on the public disk under "sections/".
+ * Images are Media Library items: sections store a MediaAsset id
+ * (see MediaAsset::SECTION_KEYS).
  */
 class PageSections
 {
@@ -48,7 +48,7 @@ class PageSections
             ->label(fn (?array $state) => static::label('Hero', $state))
             ->icon(Heroicon::OutlinedPhoto)
             ->schema([
-                static::image('background_image', 'Background image'),
+                static::image('background_image_id', 'Background image'),
                 TextInput::make('eyebrow')
                     ->label('Small heading above title')
                     ->placeholder('Portland, Oregon'),
@@ -112,9 +112,11 @@ class PageSections
             ->icon(Heroicon::OutlinedNewspaper)
             ->schema([
                 Grid::make(2)->schema([
-                    static::image('image', 'Image'),
+                    static::image('image_id', 'Image'),
                     Grid::make(1)->schema([
-                        TextInput::make('image_alt')->label('Image description (alt text)'),
+                        TextInput::make('image_alt')
+                            ->label('Image description (alt text)')
+                            ->helperText('Leave blank to use the alt text from the Media Library.'),
                         Select::make('image_position')
                             ->options(['left' => 'Image on left', 'right' => 'Image on right'])
                             ->default('left')
@@ -178,17 +180,10 @@ class PageSections
 
     // ── Shared fields ────────────────────────────────────────────────────────
 
-    protected static function image(string $name, string $label): FileUpload
+    /** Images come from the Media Library; the section stores the MediaAsset id. */
+    protected static function image(string $name, string $label): Select
     {
-        return FileUpload::make($name)
-            ->label($label)
-            ->image()
-            ->acceptedFileTypes(MediaAsset::ACCEPTED_MIME_TYPES) // image() alone allows SVG (stored XSS)
-            ->imageEditor()
-            ->disk('public')
-            ->directory('sections')
-            ->visibility('public')
-            ->maxSize(10240);
+        return MediaPicker::make($name)->label($label);
     }
 
     protected static function richText(string $name): RichEditor
