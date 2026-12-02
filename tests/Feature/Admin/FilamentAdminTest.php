@@ -141,6 +141,67 @@ class FilamentAdminTest extends TestCase
         $this->assertDatabaseMissing('pages', ['title' => 'Sneaky']);
     }
 
+    public function test_content_editor_can_edit_a_published_page_and_it_stays_published(): void
+    {
+        $page = Page::create(['title' => 'Home', 'status' => PageStatus::Published, 'is_homepage' => true, 'published_at' => now()->subDay()]);
+        $editor = $this->editor();
+        $this->actingAs($editor);
+
+        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+            ->assertFormFieldDisabled('status')
+            ->fillForm(['title' => 'Welcome Home'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $page->refresh();
+        $this->assertSame('Welcome Home', $page->title);
+        $this->assertSame(PageStatus::Published, $page->status);
+        $this->assertTrue($page->is_homepage);
+        $this->assertSame($editor->id, $page->updated_by);
+    }
+
+    public function test_content_editor_cannot_unpublish_a_page(): void
+    {
+        $page = Page::create(['title' => 'Home', 'status' => PageStatus::Published]);
+        $this->actingAs($this->editor());
+
+        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+            ->fillForm(['status' => PageStatus::Draft->value])
+            ->call('save');
+
+        $this->assertSame(PageStatus::Published, $page->refresh()->status);
+    }
+
+    public function test_content_editor_can_create_and_edit_drafts(): void
+    {
+        $this->actingAs($this->editor());
+
+        Livewire::test(CreatePage::class)
+            ->fillForm(['title' => 'Bible Class', 'status' => PageStatus::Draft->value, 'template' => 'default'])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $page = Page::where('title', 'Bible Class')->firstOrFail();
+
+        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+            ->assertFormFieldEnabled('status')
+            ->fillForm(['title' => 'Bible Class Notes'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('Bible Class Notes', $page->refresh()->title);
+        $this->assertSame(PageStatus::Draft, $page->status);
+    }
+
+    public function test_model_blocks_content_editor_from_publishing_directly(): void
+    {
+        $this->actingAs($this->editor());
+        $page = Page::create(['title' => 'Events', 'status' => PageStatus::Draft]);
+
+        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        $page->update(['status' => PageStatus::Published]);
+    }
+
     public function test_admin_publish_and_unpublish_table_actions(): void
     {
         $this->actingAs($this->admin());

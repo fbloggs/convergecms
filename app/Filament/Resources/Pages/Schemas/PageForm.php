@@ -70,10 +70,22 @@ class PageForm
                     ->schema([
                         Section::make('Publishing')->schema([
                             Select::make('status')
-                                // Content Editors may only save drafts; Site Admins publish.
-                                ->options(fn () => auth()->user()?->isSiteAdmin()
-                                    ? PageStatus::class
-                                    : [PageStatus::Draft->value => PageStatus::Draft->getLabel()])
+                                // Content Editors may create and edit drafts, and edit pages that are
+                                // already live, but only Site Admins can change a page's status.
+                                // On a live page the field is locked (and not saved) for editors.
+                                ->options(function (?Page $record) {
+                                    if (auth()->user()?->isSiteAdmin()) {
+                                        return PageStatus::class;
+                                    }
+
+                                    $status = $record?->status ?? PageStatus::Draft;
+
+                                    return [$status->value => $status->getLabel()];
+                                })
+                                ->disabled(fn (?Page $record) => static::editorOnLivePage($record))
+                                ->helperText(fn (?Page $record) => static::editorOnLivePage($record)
+                                    ? 'This page is live — your changes appear on the site when you save. Only a Site Admin can unpublish it.'
+                                    : null)
                                 ->default(PageStatus::Draft)
                                 ->required(),
 
@@ -118,6 +130,14 @@ class PageForm
                             ]),
                     ]),
             ]);
+    }
+
+    /** A Content Editor looking at a page that isn't a draft (published or scheduled). */
+    protected static function editorOnLivePage(?Page $record): bool
+    {
+        return ! auth()->user()?->isSiteAdmin()
+            && $record !== null
+            && $record->status !== PageStatus::Draft;
     }
 
     protected static function usesSections(Get $get): bool

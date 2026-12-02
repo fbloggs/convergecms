@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\PageStatus;
 use App\Enums\PageTemplate;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -52,6 +53,22 @@ class Page extends Model implements HasMedia
         static::updating(function (Page $page) {
             if (auth()->check()) {
                 $page->updated_by = auth()->id();
+            }
+        });
+
+        // Backstop for the admin form: Content Editors may create drafts and edit
+        // content, but never change publishing state.
+        static::saving(function (Page $page) {
+            if (! auth()->user()?->isContentEditor()) {
+                return;
+            }
+
+            $changesPublishing = $page->exists
+                ? $page->isDirty(['status', 'published_at', 'is_homepage'])
+                : ($page->status ?? PageStatus::Draft) !== PageStatus::Draft || $page->is_homepage;
+
+            if ($changesPublishing) {
+                throw new AuthorizationException('Only a Site Admin can publish, unpublish or schedule pages.');
             }
         });
     }
