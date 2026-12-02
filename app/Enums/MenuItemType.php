@@ -2,7 +2,9 @@
 
 namespace App\Enums;
 
-enum MenuItemType: string
+use Filament\Support\Contracts\HasLabel;
+
+enum MenuItemType: string implements HasLabel
 {
     case Page = 'page';
     case Url  = 'url';
@@ -13,5 +15,10 @@ enum MenuItemType: string
             self::Page => 'Page',
             self::Url  => 'Custom URL',
         };
+    }
+
+    public function getLabel(): string
+    {
+        return $this->label();
     }
 }

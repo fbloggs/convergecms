@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Filament\Resources\Pages\Schemas;
+
+use App\Enums\PageStatus;
+use App\Enums\PageTemplate;
+use App\Models\Page;
+use Filament\Forms\Components\CodeEditor;
+use Filament\Forms\Components\CodeEditor\Enums\Language;
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\Toggle;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+
+class PageForm
+{
+    public static function configure(Schema $schema): Schema
+    {
+        return $schema
+            ->columns(3)
+            ->components([
+                Group::make()
+                    ->columnSpan(['lg' => 2])
+                    ->schema([
+                        Section::make()->schema([
+                            TextInput::make('title')
+                                ->required()
+                                ->maxLength(255),
+
+                            TextInput::make('slug')
+                                ->required(fn (string $operation) => $operation === 'edit')
+                                ->maxLength(255)
+                                ->unique(ignoreRecord: true)
+                                ->alphaDash()
+                                ->helperText('Leave blank to generate from the title. Changing this slug breaks existing links.'),
+
+                            RichEditor::make('content')
+                                ->json()
+                                ->fileAttachmentsDisk('public')
+                                ->fileAttachmentsDirectory('pages')
+                                ->fileAttachmentsVisibility('public')
+                                ->extraInputAttributes(['style' => 'min-height: 24rem']),
+
+                            Textarea::make('excerpt')
+                                ->rows(3),
+                        ]),
+
+                        Section::make('SEO')
+                            ->collapsible()
+                            ->collapsed()
+                            ->columns(2)
+                            ->schema(static::seoFields()),
+                    ]),
+
+                Group::make()
+                    ->columnSpan(['lg' => 1])
+                    ->schema([
+                        Section::make('Publishing')->schema([
+                            Select::make('status')
+                                // Content Editors may only save drafts; Site Admins publish.
+                                ->options(fn () => auth()->user()?->isSiteAdmin()
+                                    ? PageStatus::class
+                                    : [PageStatus::Draft->value => PageStatus::Draft->getLabel()])
+                                ->default(PageStatus::Draft)
+                                ->required(),
+
+                            DateTimePicker::make('published_at')
+                                ->label('Publish date')
+                                ->visible(fn () => auth()->user()?->isSiteAdmin()),
+
+                            Toggle::make('is_homepage')
+                                ->label('Homepage')
+                                ->visible(fn () => auth()->user()?->isSiteAdmin()),
+                        ]),
+
+                        Section::make('Layout')->schema([
+                            Select::make('template')
+                                ->options(PageTemplate::class)
+                                ->default(PageTemplate::Default)
+                                ->required(),
+
+                            Select::make('parent_id')
+                                ->label('Parent page')
+                                ->relationship(
+                                    'parent',
+                                    'title',
+                                    fn ($query, ?Page $record) => $query->when($record, fn ($q) => $q->whereKeyNot($record->getKey())),
+                                )
+                                ->searchable()
+                                ->preload(),
+
+                            TextInput::make('sort_order')
+                                ->numeric()
+                                ->minValue(0)
+                                ->default(0),
+                        ]),
+
+                        Section::make('History')
+                            ->visibleOn('edit')
+                            ->schema([
+                                TextEntry::make('creator.name')->label('Created by')->placeholder('—'),
+                                TextEntry::make('editor.name')->label('Last updated by')->placeholder('—'),
+                                TextEntry::make('updated_at')->label('Last updated')->since(),
+                            ]),
+                    ]),
+            ]);
+    }
+
+    protected static function seoFields(): array
+    {
+        return [
+            TextInput::make('meta_title')
+                ->maxLength(255)
+                ->helperText('Defaults to the page title if blank.'),
+
+            TextInput::make('meta_keywords')
+                ->maxLength(255),
+
+            Textarea::make('meta_description')
+                ->rows(2)
+                ->columnSpanFull()
+                ->helperText('Keep under 160 characters for best results.'),
+
+            TextInput::make('og_title')
+                ->label('OG title')
+                ->maxLength(255),
+
+            TextInput::make('og_description')
+                ->label('OG description')
+                ->maxLength(255),
+
+            Select::make('robots')
+                ->options([
+                    'index,follow'     => 'Index, Follow (default)',
+                    'noindex,follow'   => 'No Index, Follow',
+                    'index,nofollow'   => 'Index, No Follow',
+                    'noindex,nofollow' => 'No Index, No Follow',
+                ])
+                ->default('index,follow')
+                ->required(),
+
+            TextInput::make('canonical_url')
+                ->label('Canonical URL')
+                ->url()
+                ->maxLength(255),
+
+            CodeEditor::make('schema_markup')
+                ->label('Schema markup (JSON-LD)')
+                ->language(Language::Json)
+                ->columnSpanFull()
+                ->formatStateUsing(fn ($state) => is_array($state) ? json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : $state)
+                ->dehydrateStateUsing(fn ($state) => filled($state) ? json_decode($state, true) : null)
+                ->rule('nullable')
+                ->rule('json'),
+        ];
+    }
+}

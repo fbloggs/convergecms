@@ -2,7 +2,9 @@
 
 namespace App\Enums;
 
-enum UserRole: string
+use Filament\Support\Contracts\HasLabel;
+
+enum UserRole: string implements HasLabel
 {
     case SiteAdmin = 'site_admin';
     case ContentEditor = 'content_editor';
@@ -23,5 +25,10 @@ enum UserRole: string
     public function canPublish(): bool
     {
         return $this === self::SiteAdmin;
+    }
+
+    public function getLabel(): string
+    {
+        return $this->label();
     }
 }

@@ -7,10 +7,9 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "filament/filament": "^5.12",
         "laravel/framework": "^13.8",
-        "laravel/nova": "^5.8",
         "laravel/tinker": "^3.0",
-        "optimistdigital/nova-settings": "^6.0",
         "spatie/laravel-activitylog": "^5.0",
         "spatie/laravel-medialibrary": "^11.22",
         "spatie/laravel-sitemap": "^8.1",
@@ -18,7 +17,6 @@
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
-        "laravel/nova-devtool": "^1.9",
         "laravel/pail": "^1.2.5",
         "laravel/pao": "^1.0.6",
         "laravel/pint": "^1.27",
@@ -57,7 +55,8 @@
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
-            "@php artisan package:discover --ansi"
+            "@php artisan package:discover --ansi",
+            "@php artisan filament:upgrade"
         ],
         "post-update-cmd": [
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
@@ -89,11 +88,5 @@
         }
     },
     "minimum-stability": "stable",
-    "prefer-stable": true,
-    "repositories": {
-        "nova": {
-            "type": "composer",
-            "url": "https://nova.laravel.com"
-        }
-    }
+    "prefer-stable": true
 }

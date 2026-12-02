@@ -2,7 +2,9 @@
 
 namespace App\Enums;
 
-enum PageTemplate: string
+use Filament\Support\Contracts\HasLabel;
+
+enum PageTemplate: string implements HasLabel
 {
     case Default   = 'default';
     case FullWidth = 'full_width';
@@ -27,5 +29,10 @@ enum PageTemplate: string
             self::Landing   => 'templates.landing',
             self::Sidebar   => 'templates.sidebar',
         };
+    }
+
+    public function getLabel(): string
+    {
+        return $this->label();
     }
 }
