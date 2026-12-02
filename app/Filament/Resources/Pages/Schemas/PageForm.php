@@ -16,6 +16,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 
 class PageForm
@@ -41,6 +42,7 @@ class PageForm
                                 ->helperText('Leave blank to generate from the title. Changing this slug breaks existing links.'),
 
                             RichEditor::make('content')
+                                ->visible(fn (Get $get) => ! static::usesSections($get))
                                 ->json()
                                 ->fileAttachmentsDisk('public')
                                 ->fileAttachmentsDirectory('pages')
@@ -50,6 +52,11 @@ class PageForm
                             Textarea::make('excerpt')
                                 ->rows(3),
                         ]),
+
+                        Section::make('Page sections')
+                            ->description('Build the page from stacked sections. Drag to reorder.')
+                            ->visible(fn (Get $get) => static::usesSections($get))
+                            ->schema([PageSections::make()]),
 
                         Section::make('SEO')
                             ->collapsible()
@@ -83,7 +90,8 @@ class PageForm
                             Select::make('template')
                                 ->options(PageTemplate::class)
                                 ->default(PageTemplate::Default)
-                                ->required(),
+                                ->required()
+                                ->live(),
 
                             Select::make('parent_id')
                                 ->label('Parent page')
@@ -110,6 +118,13 @@ class PageForm
                             ]),
                     ]),
             ]);
+    }
+
+    protected static function usesSections(Get $get): bool
+    {
+        $template = $get('template');
+
+        return ($template instanceof PageTemplate ? $template : PageTemplate::tryFrom((string) $template)) === PageTemplate::Sections;
     }
 
     protected static function seoFields(): array

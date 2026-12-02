@@ -12,6 +12,14 @@ export default defineConfig({
                 bunny('Instrument Sans', {
                     weights: [400, 500, 600],
                 }),
+                // Section (page-builder) typography
+                bunny('Lora', {
+                    weights: [400, 600],
+                    styles: ['normal', 'italic'],
+                }),
+                bunny('Source Sans 3', {
+                    weights: [300, 400, 600],
+                }),
             ],
         }),
         tailwindcss(),

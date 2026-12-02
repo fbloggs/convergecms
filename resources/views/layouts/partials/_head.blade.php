@@ -6,9 +6,9 @@
 {{-- ── Title ──────────────────────────────────────────────────────────── --}}
 <title>
     @isset($page)
-        {{ $page->meta_title ?: ($page->title . ' | ' . config('app.name')) }}
+        {{ $page->meta_title ?: ($page->title . ' | ' . config('site.name')) }}
     @else
-        {{ config('app.name') }}
+        {{ config('site.name') }}
     @endisset
 </title>
 
@@ -26,7 +26,7 @@
 
     {{-- ── Open Graph ─────────────────────────────────────────────────── --}}
     <meta property="og:type"        content="website">
-    <meta property="og:site_name"   content="{{ config('app.name') }}">
+    <meta property="og:site_name"   content="{{ config('site.name') }}">
     <meta property="og:url"         content="{{ request()->url() }}">
     <meta property="og:title"       content="{{ $page->og_title ?: ($page->meta_title ?: $page->title) }}">
     @if ($page->og_description || $page->meta_description)

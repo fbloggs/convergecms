@@ -4,7 +4,7 @@
 
             {{-- Logo / Site name --}}
             <a href="{{ route('page.home') }}" class="text-xl font-bold text-gray-900 hover:text-gray-700 transition-colors">
-                {{ config('app.name') }}
+                {{ config('site.name') }}
             </a>
 
             {{-- Desktop menu --}}

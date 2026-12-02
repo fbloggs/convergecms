@@ -20,7 +20,7 @@ class Page extends Model implements HasMedia
     use HasSlug, InteractsWithMedia, LogsActivity, SoftDeletes;
 
     protected $fillable = [
-        'title', 'slug', 'template', 'status', 'excerpt', 'content',
+        'title', 'slug', 'template', 'status', 'excerpt', 'content', 'sections',
         'parent_id', 'sort_order', 'is_homepage', 'published_at',
         'created_by', 'updated_by',
         'meta_title', 'meta_description', 'meta_keywords',
@@ -33,6 +33,7 @@ class Page extends Model implements HasMedia
             'status'       => PageStatus::class,
             'template'     => PageTemplate::class,
             'content'      => 'array',
+            'sections'     => 'array',
             'schema_markup' => 'array',
             'is_homepage'  => 'boolean',
             'published_at' => 'datetime',

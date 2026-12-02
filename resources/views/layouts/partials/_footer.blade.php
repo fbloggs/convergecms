@@ -3,7 +3,7 @@
         <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
 
             <p class="text-sm text-gray-500">
-                &copy; {{ date('Y') }} {{ config('app.name') }}. All rights reserved.
+                &copy; {{ date('Y') }} {{ config('site.name') }}. All rights reserved.
             </p>
 
             @if ($footerNav && $footerNav->items->isNotEmpty())

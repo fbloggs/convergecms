@@ -10,6 +10,7 @@ enum PageTemplate: string implements HasLabel
     case FullWidth = 'full_width';
     case Landing   = 'landing';
     case Sidebar   = 'sidebar';
+    case Sections  = 'sections';
 
     public function label(): string
     {
@@ -18,6 +19,7 @@ enum PageTemplate: string implements HasLabel
             self::FullWidth => 'Full Width',
             self::Landing   => 'Landing Page',
             self::Sidebar   => 'With Sidebar',
+            self::Sections  => 'Sections (page builder)',
         };
     }
 
@@ -28,6 +30,7 @@ enum PageTemplate: string implements HasLabel
             self::FullWidth => 'templates.full-width',
             self::Landing   => 'templates.landing',
             self::Sidebar   => 'templates.sidebar',
+            self::Sections  => 'templates.sections',
         };
     }
 
