@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+#
+# Production deploy. Runs in the production checkout (/var/www/html/cms)
+# right after new code has landed there. Called automatically by the git
+# post-receive hook when you `git push production main` — see DEPLOYMENT.md.
+# Safe to run by hand: `bin/deploy`.
+#
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# One deploy at a time.
+exec 9>storage/framework/deploy.lock
+flock -n 9 || { echo "Another deploy is already running." >&2; exit 1; }
+
+export COMPOSER_ALLOW_SUPERUSER=1
+step() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
+
+step "Composer (no dev packages)"
+composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+
+step "Database migrations"
+php artisan migrate --force
+
+step "Front-end build"
+npm ci --no-audit --no-fund
+npm run build
+
+step "Caches"
+php artisan optimize:clear
+php artisan optimize
+php artisan filament:optimize
+
+step "Restart queue worker"
+php artisan queue:restart
+
+step "File ownership"
+chown -R www-data:www-data .
+
+step "Deployed $(git log -1 --format='%h %s')"
