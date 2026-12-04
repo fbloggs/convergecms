@@ -1,6 +1,6 @@
 @php($asset = is_numeric($data['image_id'] ?? null) ? \App\Models\MediaAsset::with('media')->find($data['image_id']) : null)
 @php($img = $asset?->url())
-<section class="cms-image-text" @if (filled($data['anchor'] ?? null)) id="{{ $data['anchor'] }}" @endif>
+<section class="cms-image-text" @if (filled($data['anchor'] ?? null)) id="{{ $data['anchor'] }}" @endif{!! \App\Support\SectionSpacing::attribute($data) !!}>
     <div @class(['cms-image-text-inner', 'is-image-right' => ($data['image_position'] ?? 'left') === 'right'])>
         <div class="cms-image-text-image">
             @if ($img)

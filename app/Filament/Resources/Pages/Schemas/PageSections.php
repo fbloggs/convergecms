@@ -3,13 +3,14 @@
 namespace App\Filament\Resources\Pages\Schemas;
 
 use App\Filament\Forms\MediaPicker;
+use App\Support\SectionSpacing;
 use Filament\Forms\Components\Builder;
 use Filament\Forms\Components\Builder\Block;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Support\Icons\Heroicon;
@@ -75,6 +76,7 @@ class PageSections
                 static::richText('body'),
                 Toggle::make('divider')->label('Show divider under heading')->default(true),
                 static::anchor(),
+                static::spacing(),
             ]);
     }
 
@@ -103,6 +105,7 @@ class PageSections
                     ->collapsible()
                     ->addActionLabel('Add box'),
                 static::anchor(),
+                static::spacing(),
             ]);
     }
 
@@ -152,6 +155,7 @@ class PageSections
                     ->collapsible()
                     ->addActionLabel('Add card'),
                 static::anchor(),
+                static::spacing(),
             ]);
     }
 
@@ -180,6 +184,7 @@ class PageSections
                     TextInput::make('link_url')->label('Link URL')->placeholder('/about'),
                 ]),
                 static::anchor(),
+                static::spacing(),
             ]);
     }
 
@@ -201,6 +206,7 @@ class PageSections
                 Toggle::make('divider')->label('Show divider under heading')->default(true),
                 ...static::button(),
                 static::anchor(),
+                static::spacing(),
             ]);
     }
 
@@ -224,6 +230,7 @@ class PageSections
                     ->disabled()
                     ->dehydrated()
                     ->helperText('Fixed, so the page scrolls back to the form after sending.'),
+                static::spacing(),
             ])
             ->maxItems(1);
     }
@@ -261,6 +268,21 @@ class PageSections
             ->label('Anchor ID')
             ->alphaDash()
             ->helperText('Optional. Lets buttons jump here, e.g. "visit" is reached with #visit.');
+    }
+
+    /** "Space above / Space below" dropdowns; rendered via SectionSpacing. */
+    protected static function spacing(): Grid
+    {
+        return Grid::make(2)->schema([
+            Select::make('space_above')
+                ->label('Space above')
+                ->options(SectionSpacing::options())
+                ->placeholder('Default'),
+            Select::make('space_below')
+                ->label('Space below')
+                ->options(SectionSpacing::options())
+                ->placeholder('Default'),
+        ]);
     }
 
     protected static function label(string $type, ?array $state): string

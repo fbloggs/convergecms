@@ -1,4 +1,4 @@
-<section class="cms-services" @if (filled($data['anchor'] ?? null)) id="{{ $data['anchor'] }}" @endif>
+<section class="cms-services" @if (filled($data['anchor'] ?? null)) id="{{ $data['anchor'] }}" @endif{!! \App\Support\SectionSpacing::attribute($data) !!}>
     <div class="cms-services-inner">
         @if (filled($data['eyebrow'] ?? null))
             <p class="cms-eyebrow">{{ $data['eyebrow'] }}</p>

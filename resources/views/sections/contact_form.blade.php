@@ -1,4 +1,4 @@
-<section class="cms-contact" id="contact-form">
+<section class="cms-contact" id="contact-form"{!! \App\Support\SectionSpacing::attribute($data) !!}>
     <div class="cms-contact-inner">
         <h2>{{ $data['heading'] ?? 'Get in touch' }}</h2>
         <div class="cms-divider"></div>

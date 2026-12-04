@@ -2,6 +2,9 @@
  * Page-builder sections (template "Sections").
  * Ported from the Portland Christadelphians WordPress homepage design.
  * Everything is scoped to .cms-sections so it can't leak into other templates.
+ *
+ * Section padding top/bottom reads --cms-space-above / --cms-space-below, set inline
+ * from the editor's "Space above/below" dropdowns (App\Support\SectionSpacing).
  */
 
 .cms-sections {
@@ -119,7 +122,7 @@
 /* ── Heading + text ── */
 .cms-sections .cms-text {
     background: var(--cms-white);
-    padding: 6rem 2rem;
+    padding: var(--cms-space-above, 6rem) 2rem var(--cms-space-below, 6rem);
     text-align: center;
 }
 .cms-sections .cms-text-inner { max-width: 640px; margin: 0 auto; }
@@ -127,12 +130,13 @@
 .cms-sections .cms-text h2 { font-size: clamp(1.9rem, 4vw, 2.8rem); color: var(--cms-text); }
 .cms-sections .cms-text .cms-rich { font-size: 1.125rem; color: #4a4035; }
 .cms-sections .cms-text .cms-rich em { font-family: var(--cms-serif); font-style: italic; color: var(--cms-gold-dark); }
-/* A text section followed directly by service times reads as one block: halve the gap. */
-.cms-sections .cms-text:has(+ .cms-services) { padding-bottom: 3rem; }
-.cms-sections .cms-text + .cms-services { padding-top: 3rem; }
+/* A text section followed directly by service times reads as one block: halve the gap.
+ * Sets the spacing variables, so a "Space above/below" choice in the editor (inline) still wins. */
+.cms-sections .cms-text:has(+ .cms-services) { --cms-space-below: 3rem; }
+.cms-sections .cms-text + .cms-services { --cms-space-above: 3rem; }
 
 /* ── Service times ── */
-.cms-sections .cms-services { background: var(--cms-white); text-align: center; padding: 6rem 2rem; }
+.cms-sections .cms-services { background: var(--cms-white); text-align: center; padding: var(--cms-space-above, 6rem) 2rem var(--cms-space-below, 6rem); }
 .cms-sections .cms-services-inner { max-width: 900px; margin: 0 auto; }
 .cms-sections .cms-services .cms-eyebrow { color: var(--cms-gold-dark); }
 .cms-sections .cms-services h2 { color: var(--cms-text); font-size: clamp(1.9rem, 4vw, 2.8rem); }
@@ -168,7 +172,7 @@
 .cms-sections .cms-service-small { margin-top: 1rem; font-size: 0.9rem; color: var(--cms-muted); }
 
 /* ── Feature boxes ── */
-.cms-sections .cms-features { background: var(--cms-stone); padding: 5rem 2rem; }
+.cms-sections .cms-features { background: var(--cms-stone); padding: var(--cms-space-above, 5rem) 2rem var(--cms-space-below, 5rem); }
 .cms-sections .cms-features-heading {
     text-align: center;
     font-size: clamp(1.7rem, 3.5vw, 2.4rem);
@@ -187,7 +191,7 @@
 .cms-sections .cms-feature p { font-size: 1rem; color: var(--cms-muted); line-height: 1.65; }
 
 /* ── Image + text ── */
-.cms-sections .cms-image-text { background: var(--cms-cream); padding: 6rem 2rem; }
+.cms-sections .cms-image-text { background: var(--cms-cream); padding: var(--cms-space-above, 6rem) 2rem var(--cms-space-below, 6rem); }
 .cms-sections .cms-image-text-inner {
     max-width: 900px;
     margin: 0 auto;
@@ -222,7 +226,7 @@
 .cms-sections .cms-cta { text-align: center; }
 .cms-sections .cms-cta-inner { max-width: 580px; margin: 0 auto; }
 
-.cms-sections .cms-cta.is-dark { background: var(--cms-text); padding: 6rem 2rem; color: #fff; }
+.cms-sections .cms-cta.is-dark { background: var(--cms-text); padding: var(--cms-space-above, 6rem) 2rem var(--cms-space-below, 6rem); color: #fff; }
 .cms-sections .cms-cta.is-dark h2 { font-size: clamp(1.9rem, 4vw, 2.8rem); color: #fff; }
 .cms-sections .cms-cta.is-dark .cms-rich { font-size: 1.1rem; color: rgba(255, 255, 255, 0.75); }
 .cms-sections .cms-cta.is-dark .cms-cta-details { color: rgba(255, 255, 255, 0.65); }
@@ -231,7 +235,7 @@
 
 .cms-sections .cms-cta.is-light {
     background: var(--cms-stone);
-    padding: 4rem 2rem;
+    padding: var(--cms-space-above, 4rem) 2rem var(--cms-space-below, 4rem);
     border-top: 1px solid #d4cab8;
 }
 .cms-sections .cms-cta.is-light h2 { font-size: 1.6rem; margin-bottom: 0.75rem; }
@@ -242,7 +246,7 @@
 .cms-sections .cms-cta-details p { margin-bottom: 0.5rem; }
 
 /* ── Contact form ── */
-.cms-sections .cms-contact { background: var(--cms-warm-white); padding: 6rem 2rem; }
+.cms-sections .cms-contact { background: var(--cms-warm-white); padding: var(--cms-space-above, 6rem) 2rem var(--cms-space-below, 6rem); }
 .cms-sections .cms-contact-inner { max-width: 600px; margin: 0 auto; }
 .cms-sections .cms-contact h2 { text-align: center; font-size: clamp(1.9rem, 4vw, 2.8rem); }
 .cms-sections .cms-contact-intro { text-align: center; font-size: 1.1rem; color: #4a4035; margin-bottom: 2.5rem; }
