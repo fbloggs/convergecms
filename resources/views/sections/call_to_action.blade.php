@@ -1,6 +1,6 @@
 @php($dark = ($data['style'] ?? 'dark') === 'dark')
-<section @class(['cms-cta', 'is-dark' => $dark, 'is-light' => ! $dark]) @if (filled($data['anchor'] ?? null)) id="{{ $data['anchor'] }}" @endif{!! \App\Support\SectionSpacing::attribute($data) !!}>
-    <div class="cms-cta-inner">
+<section{!! \App\Support\SectionDesign::attributes($data, ['cms-cta', 'is-dark' => $dark, 'is-light' => ! $dark]) !!}>
+    <div class="cms-cta-inner cms-box">
         <h2>{{ $data['heading'] ?? '' }}</h2>
         @if ($data['divider'] ?? $dark)
             <div class="cms-divider"></div>

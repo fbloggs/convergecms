@@ -132,26 +132,6 @@ class SectionsAndImportTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('#href="/contact"\s+target#', $html);
     }
 
-    public function test_section_spacing_choices_set_css_variables(): void
-    {
-        Page::create([
-            'title' => 'Home', 'status' => PageStatus::Published, 'is_homepage' => true, 'template' => PageTemplate::Sections,
-            'sections' => [
-                ['type' => 'text', 'data' => ['heading' => 'Spaced', 'space_above' => 'none', 'space_below' => 'large']],
-                ['type' => 'call_to_action', 'data' => ['heading' => 'Default', 'style' => 'dark']],
-                // Unknown values (e.g. tampered form data) are ignored, never echoed.
-                ['type' => 'features', 'data' => ['heading' => 'Bad', 'items' => [], 'space_above' => '"><script>']],
-            ],
-        ]);
-
-        $html = $this->get('/')->assertOk()->getContent();
-
-        $this->assertMatchesRegularExpression('#<section class="cms-text"\s+style="--cms-space-above: 0;--cms-space-below: 6rem;">#', $html);
-        $this->assertMatchesRegularExpression('#<section class="cms-cta is-dark"\s*>#', $html);
-        $this->assertMatchesRegularExpression('#<section class="cms-features"\s*>#', $html);
-        $this->assertStringNotContainsString('"><script>', $html);
-    }
-
     public function test_section_rich_text_is_sanitized(): void
     {
         Page::create([

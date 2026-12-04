@@ -2,11 +2,15 @@
  * Site theme: Portland Christadelphians design applied to the whole public site
  * (header, footer and text pages). Page-builder sections live in sections.css.
  * Unlayered on purpose so it overrides Tailwind utilities in the shared partials.
+ *
+ * The colours and fonts below are defaults only: the active Theme (admin → Theme)
+ * outputs its own values in <head> with `html:root`, which outranks `:root`.
  */
 
 :root {
     --cms-cream: #faf7f2;
     --cms-warm-white: #fff9f3;
+    --cms-white: #fff;
     --cms-stone: #e8e0d4;
     --cms-stone-line: #d4cab8;
     --cms-text: #2c2519;
@@ -17,6 +21,21 @@
     --cms-dark: #1a1410;
     --cms-serif: 'Lora', Georgia, serif;
     --cms-sans: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+
+    /* Spacing scale for the page builder's Design panel (App\Support\SectionDesign). */
+    --cms-space-none: 0;
+    --cms-space-small: 1.5rem;
+    --cms-space-medium: 3rem;
+    --cms-space-large: 6rem;
+    --cms-space-xlarge: 9rem;
+}
+
+/* Phones: the large sizes shrink so they don't swamp a small screen. */
+@media (max-width: 640px) {
+    :root {
+        --cms-space-large: 4rem;
+        --cms-space-xlarge: 5.5rem;
+    }
 }
 
 body.cms-site {

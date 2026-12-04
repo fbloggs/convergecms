@@ -3,6 +3,8 @@
 <head>
     @include('layouts.partials._head')
     @fonts
+    {{-- Active theme colours and fonts (admin → Theme) as CSS variables --}}
+    <style id="cms-theme">{!! \App\Models\Theme::current()->css() !!}</style>
     @stack('head')
 </head>
 <body class="cms-site min-h-screen flex flex-col antialiased">

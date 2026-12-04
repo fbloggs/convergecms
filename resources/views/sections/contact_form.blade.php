@@ -1,5 +1,5 @@
-<section class="cms-contact" id="contact-form"{!! \App\Support\SectionSpacing::attribute($data) !!}>
-    <div class="cms-contact-inner">
+<section{!! \App\Support\SectionDesign::attributes($data, ['cms-contact'], 'contact-form') !!}>
+    <div class="cms-contact-inner cms-box">
         <h2>{{ $data['heading'] ?? 'Get in touch' }}</h2>
         <div class="cms-divider"></div>
         @if (filled($data['body'] ?? null))

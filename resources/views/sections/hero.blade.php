@@ -1,9 +1,9 @@
 @php($bg = \App\Models\MediaAsset::urlFor($data['background_image_id'] ?? null))
-<section class="cms-hero" @if (filled($data['anchor'] ?? null)) id="{{ $data['anchor'] }}" @endif>
+<section{!! \App\Support\SectionDesign::attributes($data, ['cms-hero']) !!}>
     @if ($bg)
         <div class="cms-hero-bg" style="background-image: url('{{ $bg }}')"></div>
     @endif
-    <div class="cms-hero-content">
+    <div class="cms-hero-content cms-box">
         @if (filled($data['eyebrow'] ?? null))
             <p class="cms-eyebrow">{{ $data['eyebrow'] }}</p>
         @endif

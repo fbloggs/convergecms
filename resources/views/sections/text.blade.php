@@ -1,5 +1,5 @@
-<section class="cms-text" @if (filled($data['anchor'] ?? null)) id="{{ $data['anchor'] }}" @endif{!! \App\Support\SectionSpacing::attribute($data) !!}>
-    <div class="cms-text-inner">
+<section{!! \App\Support\SectionDesign::attributes($data, ['cms-text']) !!}>
+    <div class="cms-text-inner cms-box">
         <h2>{{ $data['heading'] ?? '' }}</h2>
         @if ($data['divider'] ?? true)
             <div class="cms-divider"></div>
