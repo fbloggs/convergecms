@@ -31,6 +31,7 @@ class PageSections
                 static::hero(),
                 static::text(),
                 static::features(),
+                static::services(),
                 static::imageText(),
                 static::callToAction(),
                 static::contactForm(),
@@ -101,6 +102,55 @@ class PageSections
                     ->itemLabel(fn (array $state) => $state['title'] ?? null)
                     ->collapsible()
                     ->addActionLabel('Add box'),
+                static::anchor(),
+            ]);
+    }
+
+    protected static function services(): Block
+    {
+        return Block::make('services')
+            ->label(fn (?array $state) => static::label('Service times', $state))
+            ->icon(Heroicon::OutlinedCalendarDays)
+            ->schema([
+                TextInput::make('eyebrow')
+                    ->label('Small heading above title')
+                    ->placeholder('Sunday Services'),
+                TextInput::make('heading')->required()->placeholder('Join us this Sunday'),
+                static::richText('intro')->label('Intro text'),
+                Repeater::make('cards')
+                    ->label('Cards')
+                    ->schema([
+                        Grid::make(2)->schema([
+                            TextInput::make('icon')
+                                ->label('Icon (emoji)')
+                                ->maxLength(8)
+                                ->placeholder('⛪'),
+                            TextInput::make('title')->required()->placeholder('In person'),
+                        ]),
+                        Repeater::make('details')
+                            ->label('Details')
+                            ->schema([
+                                TextInput::make('label')->required()->placeholder('When'),
+                                Textarea::make('value')
+                                    ->required()
+                                    ->rows(2)
+                                    ->placeholder('Sundays, 10:00 – 11:00 AM'),
+                            ])
+                            ->columns(2)
+                            ->defaultItems(2)
+                            ->itemLabel(fn (array $state) => $state['label'] ?? null)
+                            ->addActionLabel('Add detail'),
+                        ...static::button(),
+                        TextInput::make('note')
+                            ->label('Small print')
+                            ->helperText('Optional, e.g. a Zoom meeting ID and passcode.'),
+                    ])
+                    ->grid(2)
+                    ->minItems(1)
+                    ->defaultItems(2)
+                    ->itemLabel(fn (array $state) => $state['title'] ?? null)
+                    ->collapsible()
+                    ->addActionLabel('Add card'),
                 static::anchor(),
             ]);
     }

@@ -101,6 +101,37 @@ class SectionsAndImportTest extends TestCase
             ->assertSee('href="#visit"', false);
     }
 
+    public function test_services_section_renders_cards(): void
+    {
+        Page::create([
+            'title' => 'Home', 'status' => PageStatus::Published, 'is_homepage' => true, 'template' => PageTemplate::Sections,
+            'sections' => [['type' => 'services', 'data' => [
+                'eyebrow' => 'Sunday Services', 'heading' => 'Join us this Sunday', 'anchor' => 'services',
+                'intro' => '<p>Every Sunday at <strong>10:00 AM</strong>.</p>',
+                'cards' => [
+                    ['icon' => '⛪', 'title' => 'In person', 'details' => [
+                        ['label' => 'Where', 'value' => "8928 SW Murray Blvd\nBeaverton, Oregon <b>"],
+                    ], 'button_label' => 'Get Directions', 'button_url' => 'https://maps.example.com/x'],
+                    ['title' => 'Online', 'button_label' => 'Contact', 'button_url' => '/contact', 'note' => 'Meeting ID: 123'],
+                ],
+            ]]],
+        ]);
+
+        $html = $this->get('/')
+            ->assertOk()
+            ->assertSee('id="services"', false)
+            ->assertSee('Join us this Sunday')
+            ->assertSee('<strong>10:00 AM</strong>', false)
+            ->assertSee('8928 SW Murray Blvd<br />', false)
+            ->assertSee('Beaverton, Oregon &lt;b&gt;', false)
+            ->assertSee('Meeting ID: 123')
+            ->getContent();
+
+        // External links open in a new tab; internal ones don't.
+        $this->assertMatchesRegularExpression('#href="https://maps\.example\.com/x"\s+target="_blank" rel="noopener"#', $html);
+        $this->assertDoesNotMatchRegularExpression('#href="/contact"\s+target#', $html);
+    }
+
     public function test_section_rich_text_is_sanitized(): void
     {
         Page::create([
@@ -118,9 +149,15 @@ class SectionsAndImportTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => UserRole::SiteAdmin]));
         $page = Page::create(['title' => 'Welcome', 'status' => PageStatus::Draft, 'template' => PageTemplate::Sections, 'sections' => [
             ['type' => 'hero', 'data' => ['heading' => 'Following Jesus,', 'heading_emphasis' => 'Together']],
+            ['type' => 'services', 'data' => ['heading' => 'Join us this Sunday', 'intro' => '<p>Hi</p>', 'cards' => [
+                ['title' => 'In person', 'details' => [['label' => 'When', 'value' => 'Sundays']]],
+            ]]],
         ]]);
 
-        $this->get(PageResource::getUrl('edit', ['record' => $page]))->assertOk()->assertSee('Page sections');
+        $this->get(PageResource::getUrl('edit', ['record' => $page]))
+            ->assertOk()
+            ->assertSee('Page sections')
+            ->assertSee('Service times: Join us this Sunday');
     }
 
     // ── Import command ───────────────────────────────────────────────────────
