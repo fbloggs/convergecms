@@ -30,6 +30,8 @@ php artisan cms:import-portland [--draft]         # re-runnable import of the ca
 
 Tests use **MySQL database `convergecms_test`** (set in [phpunit.xml](phpunit.xml)), not SQLite.
 
+**File ownership:** the shell runs as root, but the site runs as `www-data`. Tests and artisan write compiled views into `storage/framework/views`; when those files are owned by root, the site fails with `touch(): Utime failed: Operation not permitted`. After running tests, artisan or `npm run build`, run `chown -R www-data:www-data storage bootstrap/cache public/build`, or run artisan as `sudo -u www-data php artisan …`.
+
 ## Stack
 
 Laravel 13, PHP 8.3, Filament 5 (admin panel at `/admin`, [AdminPanelProvider](app/Providers/Filament/AdminPanelProvider.php)), Livewire, Tailwind 4, PHPUnit 12. Spatie packages: medialibrary, activitylog, sluggable, sitemap.
