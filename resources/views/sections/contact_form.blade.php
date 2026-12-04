@@ -41,7 +41,7 @@
                 @endforeach
 
                 <div @class(['cms-field', 'has-error' => $errors->has('message')])>
-                    <label for="contact-message">Your message <span class="cms-optional">(optional)</span></label>
+                    <label for="contact-message">Your message <span class="cms-optional"></span></label>
                     <textarea id="contact-message" name="message" rows="6" maxlength="5000"
                               @error('message') aria-invalid="true" aria-describedby="contact-message-error" @enderror>{{ old('message') }}</textarea>
                     @error('message')<p class="cms-field-error" id="contact-message-error">{{ $message }}</p>@enderror
