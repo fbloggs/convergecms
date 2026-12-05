@@ -81,28 +81,64 @@ class SectionSaveTest extends TestCase
             ->assertActionHidden(TestAction::make('savePage')->schemaComponent('sections'));
     }
 
-    // ── Section names in the editor ──────────────────────────────────────────
+    // ── Renaming sections (pencil, Site Admins only) ─────────────────────────
 
-    public function test_section_name_labels_the_section_in_the_editor_only(): void
+    public function test_site_admin_renames_a_section_in_a_dialog_and_it_only_shows_in_the_editor(): void
     {
         $this->actingAs(User::factory()->create(['role' => UserRole::SiteAdmin]));
         $page = Page::create([
             'title' => 'Home', 'status' => PageStatus::Published, 'is_homepage' => true, 'template' => PageTemplate::Sections,
             'sections' => [
                 ['type' => 'hero', 'data' => ['heading' => 'Following Jesus,', 'heading_emphasis' => 'Together']],
-                ['type' => 'text', 'data' => ['heading' => 'About us', 'admin_label' => 'Intro <b>box</b>']],
-                ['type' => 'features', 'data' => ['items' => []]],
+                ['type' => 'text', 'data' => ['heading' => 'About us']],
             ],
         ]);
 
         $this->get(PageResource::getUrl('edit', ['record' => $page]))
             ->assertOk()
-            ->assertSee('Hero: Following Jesus, Together')     // no name: the heading
-            ->assertSee('Heading + text: Intro <b>box</b>')     // name wins, escaped
-            ->assertDontSee('Intro <b>box</b>', false)
-            ->assertSee('Feature boxes')
-            ->assertSee('Section name (admin only)');
+            ->assertSee('Hero: Following Jesus, Together')
+            ->assertDontSee('Section name');            // no field cluttering the form
+
+        $lw = Livewire::test(EditPage::class, ['record' => $page->getRouteKey()]);
+        $about = array_keys($lw->get('data.sections'))[1];
+        $rename = TestAction::make('renameSection')->schemaComponent('sections')->arguments(['item' => $about]);
+
+        $lw->assertActionVisible($rename)
+            ->callAction($rename, ['admin_label' => '  Intro <b>box</b> '])
+            ->assertHasNoActionErrors()
+            ->assertSet("data.sections.{$about}.data.admin_label", 'Intro <b>box</b>')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('Intro <b>box</b>', $page->fresh()->sections[1]['data']['admin_label']);
+
+        $this->get(PageResource::getUrl('edit', ['record' => $page]))
+            ->assertSee('Heading + text: Intro <b>box</b>')        // escaped
+            ->assertDontSee('Intro <b>box</b>', false);
 
         $this->get('/')->assertOk()->assertSee('About us')->assertDontSee('Intro');
+
+        // Clearing the name goes back to the heading.
+        $lw->callAction($rename, ['admin_label' => ''])->call('save');
+        $this->assertNull($page->fresh()->sections[1]['data']['admin_label']);
+    }
+
+    public function test_content_editor_has_no_rename_button_but_keeps_existing_names(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => UserRole::ContentEditor]));
+        $page = $this->page();
+        $sections = $page->sections;
+        $sections[0]['data']['admin_label'] = 'Named by admin';
+        $page->update(['sections' => $sections]);
+
+        $lw = Livewire::test(EditPage::class, ['record' => $page->getRouteKey()]);
+        $first = array_key_first($lw->get('data.sections'));
+
+        $lw->assertActionHidden(TestAction::make('renameSection')->schemaComponent('sections')->arguments(['item' => $first]))
+            ->set("data.sections.{$first}.data.heading", 'Edited')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('Named by admin', $page->fresh()->sections[0]['data']['admin_label']);
     }
 }

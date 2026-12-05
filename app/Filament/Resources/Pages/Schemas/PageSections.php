@@ -7,6 +7,7 @@ use App\Filament\Forms\MediaPicker;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Builder;
 use Filament\Forms\Components\Builder\Block;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
@@ -26,7 +27,7 @@ use Filament\Support\Icons\Heroicon;
  */
 class PageSections
 {
-    public const HEADING_HELP = 'Shown on the site. Also names this section in the editor, unless you give it a section name.';
+    public const HEADING_HELP = 'Shown on the site. Also names this section in the editor, unless it has been renamed.';
 
     public static function make(): Builder
     {
@@ -43,7 +44,7 @@ class PageSections
             ])
             ->collapsible()
             ->cloneable()
-            ->extraItemActions([static::saveAction()])
+            ->extraItemActions([static::saveAction(), static::renameAction()])
             ->blockNumbers(false)
             ->addActionLabel('Add section')
             ->columnSpanFull();
@@ -298,14 +299,45 @@ class PageSections
             ->helperText('Optional. Lets buttons jump here, e.g. "visit" is reached with #visit.');
     }
 
-    /** Optional name for the section in the editor only; never shown on the site. */
-    protected static function sectionName(): TextInput
+    /**
+     * The section's editor-only name, set with the pencil (renameAction). Hidden, but
+     * part of the block so it is kept on save; never shown on the site.
+     */
+    protected static function sectionName(): Hidden
     {
-        return TextInput::make('admin_label')
-            ->label('Section name (admin only)')
-            ->maxLength(80)
-            ->live(onBlur: true)
-            ->helperText('Optional. Names this section in the editor; not shown on the site. Leave blank to use the heading.');
+        return Hidden::make('admin_label');
+    }
+
+    /** Pencil on each section (Site Admins only): rename the section in a dialog. */
+    protected static function renameAction(): Action
+    {
+        return Action::make('renameSection')
+            ->icon(Heroicon::PencilSquare)
+            ->tooltip('Rename section')
+            ->visible(fn () => (bool) auth()->user()?->isSiteAdmin())
+            ->modalHeading('Rename section')
+            ->modalDescription('The name is only shown here in the editor, never on the site. Leave it blank to name the section after its heading.')
+            ->modalSubmitActionLabel('Rename')
+            ->modalWidth('md')
+            ->fillForm(fn (array $arguments, Builder $component) => [
+                'admin_label' => $component->getRawState()[$arguments['item']]['data']['admin_label'] ?? null,
+            ])
+            ->schema([
+                TextInput::make('admin_label')->label('Section name')->maxLength(80)->autofocus(),
+            ])
+            ->action(function (array $arguments, array $data, Builder $component): void {
+                abort_unless(auth()->user()?->isSiteAdmin(), 403);
+
+                $items = $component->getRawState() ?? [];
+
+                if (! array_key_exists($arguments['item'], $items)) {
+                    return;
+                }
+
+                $items[$arguments['item']]['data']['admin_label'] = filled($data['admin_label'] ?? null) ? trim($data['admin_label']) : null;
+                $component->rawState($items);
+                $component->callAfterStateUpdated();
+            });
     }
 
     /** Editor label: "Type: section name", else "Type: heading", else "Type". */
