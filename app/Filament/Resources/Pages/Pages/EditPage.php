@@ -15,6 +15,9 @@ class EditPage extends EditRecord
 {
     protected static string $resource = PageResource::class;
 
+    /** Pages with many sections are long: keep Save in view at the bottom of the screen. */
+    public static bool $formActionsAreSticky = true;
+
     protected function getHeaderActions(): array
     {
         return [

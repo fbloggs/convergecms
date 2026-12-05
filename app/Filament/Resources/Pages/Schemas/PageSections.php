@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Pages\Schemas;
 
 use App\Filament\Forms\DesignPanel;
 use App\Filament\Forms\MediaPicker;
+use Filament\Actions\Action;
 use Filament\Forms\Components\Builder;
 use Filament\Forms\Components\Builder\Block;
 use Filament\Forms\Components\Repeater;
@@ -12,6 +13,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\Grid;
 use Filament\Support\Icons\Heroicon;
 
@@ -39,6 +41,7 @@ class PageSections
             ])
             ->collapsible()
             ->cloneable()
+            ->extraItemActions([static::saveAction()])
             ->blockNumbers(false)
             ->addActionLabel('Add section')
             ->columnSpanFull();
@@ -234,6 +237,21 @@ class PageSections
                 DesignPanel::make(),
             ])
             ->maxItems(1);
+    }
+
+    /**
+     * A check mark on each section, before clone and delete, that saves the whole
+     * page, so a long page needn't be scrolled to the Save button. Only on the edit
+     * screen: on create, saving makes the page and leaves the screen.
+     */
+    protected static function saveAction(): Action
+    {
+        return Action::make('savePage')
+            ->icon(Heroicon::Check)
+            ->tooltip('Save page')
+            ->color('success')
+            ->visible(fn ($livewire) => $livewire instanceof EditRecord)
+            ->action(fn (EditRecord $livewire) => $livewire->save());
     }
 
     // ── Shared fields ────────────────────────────────────────────────────────
