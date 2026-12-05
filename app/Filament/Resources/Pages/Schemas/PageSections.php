@@ -26,6 +26,8 @@ use Filament\Support\Icons\Heroicon;
  */
 class PageSections
 {
+    public const HEADING_HELP = 'Shown on the site. Also names this section in the editor, unless you give it a section name.';
+
     public static function make(): Builder
     {
         return Builder::make('sections')
@@ -53,15 +55,16 @@ class PageSections
             ->label(fn (?array $state) => static::label('Hero', $state))
             ->icon(Heroicon::OutlinedPhoto)
             ->schema([
+                static::sectionName(),
                 static::image('background_image_id', 'Background image'),
                 TextInput::make('eyebrow')
                     ->label('Small heading above title')
-                    ->placeholder('Portland, Oregon'),
+                    ->placeholder('e.g. Welcome'),
                 Grid::make(2)->schema([
-                    TextInput::make('heading')->required()->placeholder('Following Jesus,'),
+                    TextInput::make('heading')->required()->placeholder('e.g. Our church')->helperText(static::HEADING_HELP),
                     TextInput::make('heading_emphasis')
                         ->label('Second line (italic)')
-                        ->placeholder('Together'),
+                        ->placeholder('e.g. Together'),
                 ]),
                 Textarea::make('text')->rows(2),
                 ...static::button(),
@@ -76,7 +79,8 @@ class PageSections
             ->label(fn (?array $state) => static::label('Heading + text', $state))
             ->icon(Heroicon::OutlinedBars3BottomLeft)
             ->schema([
-                TextInput::make('heading')->required(),
+                static::sectionName(),
+                TextInput::make('heading')->required()->helperText(static::HEADING_HELP),
                 static::richText('body'),
                 Toggle::make('divider')->label('Show divider under heading')->default(true),
                 static::anchor(),
@@ -90,7 +94,8 @@ class PageSections
             ->label(fn (?array $state) => static::label('Feature boxes', $state))
             ->icon(Heroicon::OutlinedSquares2x2)
             ->schema([
-                TextInput::make('heading')->helperText('Optional heading above the boxes.'),
+                static::sectionName(),
+                TextInput::make('heading')->helperText('Optional heading above the boxes. Also names this section in the editor.'),
                 Repeater::make('items')
                     ->label('Boxes')
                     ->schema([
@@ -119,10 +124,11 @@ class PageSections
             ->label(fn (?array $state) => static::label('Service times', $state))
             ->icon(Heroicon::OutlinedCalendarDays)
             ->schema([
+                static::sectionName(),
                 TextInput::make('eyebrow')
                     ->label('Small heading above title')
-                    ->placeholder('Sunday Services'),
-                TextInput::make('heading')->required()->placeholder('Join us this Sunday'),
+                    ->placeholder('e.g. Services'),
+                TextInput::make('heading')->required()->placeholder('e.g. Join us')->helperText(static::HEADING_HELP),
                 static::richText('intro')->label('Intro text'),
                 Repeater::make('cards')
                     ->label('Cards')
@@ -169,6 +175,7 @@ class PageSections
             ->label(fn (?array $state) => static::label('Image + text', $state))
             ->icon(Heroicon::OutlinedNewspaper)
             ->schema([
+                static::sectionName(),
                 Grid::make(2)->schema([
                     static::image('image_id', 'Image'),
                     Grid::make(1)->schema([
@@ -181,7 +188,7 @@ class PageSections
                             ->required(),
                     ]),
                 ]),
-                TextInput::make('heading')->required(),
+                TextInput::make('heading')->required()->helperText(static::HEADING_HELP),
                 static::richText('body'),
                 Grid::make(2)->schema([
                     TextInput::make('link_label'),
@@ -198,11 +205,12 @@ class PageSections
             ->label(fn (?array $state) => static::label('Call to action', $state))
             ->icon(Heroicon::OutlinedMegaphone)
             ->schema([
+                static::sectionName(),
                 Select::make('style')
                     ->options(['dark' => 'Dark band', 'light' => 'Light band'])
                     ->default('dark')
                     ->required(),
-                TextInput::make('heading')->required(),
+                TextInput::make('heading')->required()->helperText(static::HEADING_HELP),
                 static::richText('body'),
                 static::richText('details')
                     ->label('Details (e.g. times and address)')
@@ -220,7 +228,8 @@ class PageSections
             ->label(fn (?array $state) => static::label('Contact form', $state))
             ->icon(Heroicon::OutlinedEnvelope)
             ->schema([
-                TextInput::make('heading')->required()->default('Get in touch'),
+                static::sectionName(),
+                TextInput::make('heading')->required()->default('Get in touch')->helperText(static::HEADING_HELP),
                 static::richText('body')->label('Intro text'),
                 Grid::make(2)->schema([
                     TextInput::make('button_label')->default('Send message')->required(),
@@ -289,8 +298,23 @@ class PageSections
             ->helperText('Optional. Lets buttons jump here, e.g. "visit" is reached with #visit.');
     }
 
+    /** Optional name for the section in the editor only; never shown on the site. */
+    protected static function sectionName(): TextInput
+    {
+        return TextInput::make('admin_label')
+            ->label('Section name (admin only)')
+            ->maxLength(80)
+            ->live(onBlur: true)
+            ->helperText('Optional. Names this section in the editor; not shown on the site. Leave blank to use the heading.');
+    }
+
+    /** Editor label: "Type: section name", else "Type: heading", else "Type". */
     protected static function label(string $type, ?array $state): string
     {
+        if (filled($name = trim((string) ($state['admin_label'] ?? '')))) {
+            return "{$type}: {$name}";
+        }
+
         $heading = trim(($state['heading'] ?? '').' '.($state['heading_emphasis'] ?? ''));
 
         return $heading !== '' ? "{$type}: {$heading}" : $type;

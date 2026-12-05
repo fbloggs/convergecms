@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Enums\PageStatus;
 use App\Enums\PageTemplate;
 use App\Enums\UserRole;
+use App\Filament\Resources\Pages\PageResource;
 use App\Filament\Resources\Pages\Pages\CreatePage;
 use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Models\Page;
@@ -78,5 +79,30 @@ class SectionSaveTest extends TestCase
         Livewire::test(CreatePage::class)
             ->fillForm(['template' => PageTemplate::Sections->value])
             ->assertActionHidden(TestAction::make('savePage')->schemaComponent('sections'));
+    }
+
+    // ── Section names in the editor ──────────────────────────────────────────
+
+    public function test_section_name_labels_the_section_in_the_editor_only(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => UserRole::SiteAdmin]));
+        $page = Page::create([
+            'title' => 'Home', 'status' => PageStatus::Published, 'is_homepage' => true, 'template' => PageTemplate::Sections,
+            'sections' => [
+                ['type' => 'hero', 'data' => ['heading' => 'Following Jesus,', 'heading_emphasis' => 'Together']],
+                ['type' => 'text', 'data' => ['heading' => 'About us', 'admin_label' => 'Intro <b>box</b>']],
+                ['type' => 'features', 'data' => ['items' => []]],
+            ],
+        ]);
+
+        $this->get(PageResource::getUrl('edit', ['record' => $page]))
+            ->assertOk()
+            ->assertSee('Hero: Following Jesus, Together')     // no name: the heading
+            ->assertSee('Heading + text: Intro <b>box</b>')     // name wins, escaped
+            ->assertDontSee('Intro <b>box</b>', false)
+            ->assertSee('Feature boxes')
+            ->assertSee('Section name (admin only)');
+
+        $this->get('/')->assertOk()->assertSee('About us')->assertDontSee('Intro');
     }
 }
