@@ -141,4 +141,39 @@ class SectionSaveTest extends TestCase
 
         $this->assertSame('Named by admin', $page->fresh()->sections[0]['data']['admin_label']);
     }
+
+    // ── Cloning cards ────────────────────────────────────────────────────────
+
+    public function test_service_card_can_be_cloned_and_its_icon_removed(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => UserRole::SiteAdmin]));
+        $page = Page::create([
+            'title' => 'Home', 'status' => PageStatus::Published, 'is_homepage' => true, 'template' => PageTemplate::Sections,
+            'sections' => [['type' => 'services', 'data' => ['heading' => 'Join us', 'cards' => [
+                ['icon' => '⛪', 'title' => 'In person', 'details' => [['label' => 'When', 'value' => 'Sundays']]],
+            ]]]],
+        ]);
+
+        $lw = Livewire::test(EditPage::class, ['record' => $page->getRouteKey()]);
+        $section = array_key_first($lw->get('data.sections'));
+        $cardsPath = "sections.{$section}.data.cards";
+        $original = array_key_first($lw->get("data.{$cardsPath}"));
+
+        $lw->callAction(TestAction::make('clone')->schemaComponent($cardsPath)->arguments(['item' => $original]))
+            ->assertHasNoActionErrors();
+
+        $copy = array_keys($lw->get("data.{$cardsPath}"))[1];
+        $lw->set("data.{$cardsPath}.{$copy}.icon", null)
+            ->set("data.{$cardsPath}.{$copy}.title", 'Bible class')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $cards = $page->fresh()->sections[0]['data']['cards'];
+        $this->assertCount(2, $cards);
+        $this->assertSame('Sundays', $cards[1]['details'][0]['value'], 'The copy keeps the original\'s details');
+
+        $html = $this->get('/')->assertOk()->getContent();
+        $this->assertSame(1, substr_count($html, 'cms-feature-icon'), 'Only the original card has an icon');
+        $this->assertStringContainsString('Bible class', $html);
+    }
 }

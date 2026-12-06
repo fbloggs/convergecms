@@ -102,6 +102,7 @@ class PageSections
                     ->schema([
                         TextInput::make('icon')
                             ->label('Icon (emoji)')
+                            ->helperText('Optional. Leave empty for no icon.')
                             ->maxLength(8)
                             ->placeholder('📖'),
                         TextInput::make('title')->required(),
@@ -113,6 +114,7 @@ class PageSections
                     ->defaultItems(3)
                     ->itemLabel(fn (array $state) => $state['title'] ?? null)
                     ->collapsible()
+                    ->cloneable()
                     ->addActionLabel('Add box'),
                 static::anchor(),
                 DesignPanel::make(),
@@ -137,6 +139,7 @@ class PageSections
                         Grid::make(2)->schema([
                             TextInput::make('icon')
                                 ->label('Icon (emoji)')
+                                ->helperText('Optional. Leave empty for no icon.')
                                 ->maxLength(8)
                                 ->placeholder('⛪'),
                             TextInput::make('title')->required()->placeholder('In person'),
@@ -153,6 +156,7 @@ class PageSections
                             ->columns(2)
                             ->defaultItems(2)
                             ->itemLabel(fn (array $state) => $state['label'] ?? null)
+                            ->cloneable()
                             ->addActionLabel('Add detail'),
                         ...static::button(),
                         TextInput::make('note')
@@ -164,6 +168,7 @@ class PageSections
                     ->defaultItems(2)
                     ->itemLabel(fn (array $state) => $state['title'] ?? null)
                     ->collapsible()
+                    ->cloneable()
                     ->addActionLabel('Add card'),
                 static::anchor(),
                 DesignPanel::make(),
