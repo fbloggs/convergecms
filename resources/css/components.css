@@ -1,0 +1,91 @@
+/*
+ * Components (Content → Components) and the Card grid section.
+ * Card and element styles arrive as inline styles and variables from
+ * App\Support\ComponentDesign; these rules lay them out.
+ */
+
+/* ── Card grid section ── */
+.cms-sections .cms-card-grid { padding: var(--cms-space-above, 5rem) var(--cms-space-sides, 2rem) var(--cms-space-below, 5rem); }
+.cms-sections .cms-card-grid-inner { max-width: 1100px; margin: 0 auto; }
+.cms-sections .cms-card-grid-head { text-align: center; max-width: 640px; margin: 0 auto 3rem; }
+.cms-sections .cms-card-grid-head h2 { font-size: clamp(1.7rem, 3.5vw, 2.4rem); color: var(--cms-text); }
+.cms-sections .cms-card-grid-head .cms-rich { font-size: 1.1rem; color: var(--cms-body); }
+.cms-sections .cms-cards {
+    display: grid;
+    grid-template-columns: repeat(var(--cms-card-columns, 3), minmax(0, 1fr));
+    gap: 2rem;
+    align-items: stretch;
+}
+.cms-sections .cms-cards.is-cols-1 { max-width: 640px; margin: 0 auto; }
+@media (max-width: 900px) {
+    .cms-sections .cms-cards { grid-template-columns: repeat(min(var(--cms-card-columns, 3), 2), minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+    .cms-sections .cms-cards { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ── Card ── */
+.cms-sections .cms-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: var(--cms-card-pad, 1.5rem);
+    overflow: hidden;
+    text-align: left;
+    color: var(--cms-body);
+}
+.cms-sections .cms-card.has-border-thin { border: 1px solid var(--cms-card-border); }
+.cms-sections .cms-card.has-border-accent { border: 1px solid var(--cms-card-border); border-top: 3px solid var(--cms-gold); }
+
+/* ── Elements: stacked with space between; "push to bottom" lines buttons up across cards ── */
+.cms-sections .cms-el { margin: 0; }
+.cms-sections .cms-el + .cms-el { margin-top: var(--cms-el-space, 1rem); }
+.cms-sections .cms-el.push-bottom { margin-top: auto; padding-top: var(--cms-el-space, 1rem); }
+
+.cms-sections .cms-el-heading { color: var(--cms-text); font-family: var(--cms-serif); font-weight: 400; line-height: 1.25; font-size: 1.4rem; }
+.cms-sections p.cms-el-heading { font-family: var(--cms-sans); }
+.cms-sections .cms-el-text { font-size: 1.05rem; line-height: 1.65; }
+.cms-sections .cms-el-text .cms-rich { color: inherit; }
+.cms-sections .cms-el-icon { display: block; line-height: 1; }
+
+/* Image: a frame with the chosen shape; "bleed" runs it to the card's edges. */
+.cms-sections .cms-el-image { width: var(--cms-img-width, 100%); max-width: 100%; }
+.cms-sections .cms-el-image.align-center { margin-left: auto; margin-right: auto; }
+.cms-sections .cms-el-image.align-right { margin-left: auto; }
+.cms-sections .cms-img-frame { overflow: hidden; border-radius: var(--cms-img-radius, 0); background: var(--cms-stone); }
+.cms-sections .cms-img-frame img { display: block; width: 100%; height: 100%; object-fit: var(--cms-img-fit, cover); }
+.cms-sections .cms-img-frame:not([style]) img { height: auto; }
+.cms-sections .cms-img-placeholder {
+    display: flex; align-items: center; justify-content: center; height: 100%; min-height: 120px;
+    color: var(--cms-muted); font-size: 0.85rem; letter-spacing: 0.12em; text-transform: uppercase;
+}
+.cms-sections .cms-el-image.is-bleed {
+    width: auto;
+    max-width: none;
+    margin-left: calc(-1 * var(--cms-card-pad, 1.5rem));
+    margin-right: calc(-1 * var(--cms-card-pad, 1.5rem));
+}
+.cms-sections .cms-el-image.is-bleed:first-child { margin-top: calc(-1 * var(--cms-card-pad, 1.5rem)); }
+.cms-sections .cms-el-image.is-bleed:last-child { margin-bottom: calc(-1 * var(--cms-card-pad, 1.5rem)); }
+.cms-sections .cms-el-image.is-bleed .cms-img-frame { border-radius: 0; }
+
+/* Buttons. Solid is new; outline (cms-btn-dark) and text link come from sections.css. */
+.cms-sections .cms-el-button .cms-btn { padding: 0.7rem 1.6rem; }
+.cms-sections .cms-el-button.is-full .cms-btn { display: block; text-align: center; }
+.cms-sections .cms-btn-solid { background: var(--cms-gold); border-color: var(--cms-gold); color: #fff; }
+.cms-sections .cms-btn-solid:hover { background: var(--cms-gold-dark); border-color: var(--cms-gold-dark); color: #fff; }
+.cms-sections .cms-el-button .cms-text-link { margin-top: 0; }
+
+.cms-sections .cms-el-divider span { display: block; width: var(--cms-divider-width, 48px); max-width: 100%; height: 2px; background: var(--cms-divider-color, var(--cms-gold)); }
+.cms-sections .cms-el-divider.align-center span { margin: 0 auto; }
+.cms-sections .cms-el-divider.align-right span { margin-left: auto; }
+
+/* Row: children side by side; icons, images with a set width and buttons keep their size. */
+.cms-sections .cms-el-row { display: flex; }
+.cms-sections .cms-el-row > .cms-el { flex: 1 1 0; min-width: 0; margin-top: 0; padding-top: 0; }
+.cms-sections .cms-el-row > :is(.cms-el-icon, .cms-el-button, .cms-el-spacer) { flex: 0 0 auto; }
+.cms-sections .cms-el-row > .cms-el-image:not([style*="--cms-img-width: 100%"]) { flex: 0 0 var(--cms-img-width); }
+@media (max-width: 480px) {
+    .cms-sections .cms-el-row.stacks { flex-direction: column; align-items: stretch; }
+    .cms-sections .cms-el-row.stacks > .cms-el-image { flex-basis: auto; }
+}

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Exceptions\MediaInUseException;
+use App\Support\ImageSanitizer;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Image\Enums\Fit;
@@ -48,7 +49,8 @@ class MediaAsset extends Model implements HasMedia
     }
 
     /**
-     * Which pages use which assets, from page sections.
+     * Which pages (and components) use which assets, from page sections and
+     * component designs.
      *
      * @return array<int, array<int, string>> asset id => page titles
      */
@@ -60,6 +62,14 @@ class MediaAsset extends Model implements HasMedia
             ->each(function (Page $page) use (&$map) {
                 foreach (static::idsIn($page->sections ?? []) as $id) {
                     $map[$id][$page->id] = $page->title;
+                }
+            });
+
+        // Fixed images inside a component's design (Content → Components).
+        DesignComponent::query()->get(['id', 'name', 'elements'])
+            ->each(function (DesignComponent $component) use (&$map) {
+                foreach (static::idsIn($component->elements ?? []) as $id) {
+                    $map[$id]['component-'.$component->id] = "Component “{$component->name}”";
                 }
             });
 
@@ -99,7 +109,7 @@ class MediaAsset extends Model implements HasMedia
 
         $copy = tempnam(sys_get_temp_dir(), 'media-import-');
         copy($path, $copy);
-        app(\App\Support\ImageSanitizer::class)->sanitize($copy);
+        app(ImageSanitizer::class)->sanitize($copy);
 
         $asset = static::create(['title' => $title, 'alt_text' => $altText]);
         $asset->addMedia($copy) // moves the sanitised temp copy

@@ -7,19 +7,21 @@ use App\Enums\PageStatus;
 use App\Enums\UserRole;
 use App\Filament\Resources\Menus\MenuResource;
 use App\Filament\Resources\Menus\Pages\EditMenu;
-use App\Filament\Resources\Pages\PageResource;
 use App\Filament\Resources\Menus\RelationManagers\AllItemsRelationManager;
+use App\Filament\Resources\Pages\PageResource;
 use App\Filament\Resources\Pages\Pages\CreatePage;
 use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Filament\Resources\Pages\Pages\ListPages;
 use App\Filament\Resources\Redirects\Pages\ManageRedirects;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
+use App\Filament\Resources\Users\UserResource;
 use App\Models\Menu;
 use App\Models\Page;
 use App\Models\User;
 use Filament\Actions\CreateAction;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
@@ -51,7 +53,7 @@ class FilamentAdminTest extends TestCase
     {
         return [
             ['/admin'], ['/admin/pages'], ['/admin/pages/create'], ['/admin/menus'],
-            ['/admin/menus/create'], ['/admin/redirects'], ['/admin/users'], ['/admin/users/create'],
+            ['/admin/menus/create'], ['/admin/components'], ['/admin/components/create'], ['/admin/redirects'], ['/admin/users'], ['/admin/users/create'],
         ];
     }
 
@@ -92,11 +94,11 @@ class FilamentAdminTest extends TestCase
 
         Livewire::test(CreatePage::class)
             ->fillForm([
-                'title'        => 'Welcome',
-                'status'       => PageStatus::Published->value,
-                'template'     => 'default',
-                'is_homepage'  => true,
-                'content'      => $this->doc('Following Jesus, together.'),
+                'title' => 'Welcome',
+                'status' => PageStatus::Published->value,
+                'template' => 'default',
+                'is_homepage' => true,
+                'content' => $this->doc('Following Jesus, together.'),
                 'schema_markup' => '{"@type": "Church"}',
             ])
             ->call('create')
@@ -114,13 +116,13 @@ class FilamentAdminTest extends TestCase
     public function test_frontend_sanitizes_rich_content(): void
     {
         Page::create([
-            'title'       => 'Home',
-            'status'      => PageStatus::Published,
+            'title' => 'Home',
+            'status' => PageStatus::Published,
             'is_homepage' => true,
-            'content'     => ['type' => 'doc', 'content' => [
+            'content' => ['type' => 'doc', 'content' => [
                 ['type' => 'paragraph', 'content' => [[
-                    'type'  => 'text',
-                    'text'  => 'click',
+                    'type' => 'text',
+                    'text' => 'click',
                     'marks' => [['type' => 'link', 'attrs' => ['href' => 'javascript:alert(1)']]],
                 ]]],
             ]],
@@ -198,7 +200,7 @@ class FilamentAdminTest extends TestCase
         $this->actingAs($this->editor());
         $page = Page::create(['title' => 'Events', 'status' => PageStatus::Draft]);
 
-        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        $this->expectException(AuthorizationException::class);
         $page->update(['status' => PageStatus::Published]);
     }
 
@@ -307,7 +309,7 @@ class FilamentAdminTest extends TestCase
         $this->actingAs($editor);
 
         // The Users section (and therefore the role field) is admin-only.
-        $this->get(\App\Filament\Resources\Users\UserResource::getUrl('edit', ['record' => $editor]))->assertForbidden();
+        $this->get(UserResource::getUrl('edit', ['record' => $editor]))->assertForbidden();
 
         // Editors manage their own name/email/password on the profile page, which has no role field.
         $this->get('/admin/profile')->assertOk()->assertDontSee('Site Admin');

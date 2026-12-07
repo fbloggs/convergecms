@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import './site.css';
 @import './sections.css';
+@import './components.css';
 
 @plugin '@tailwindcss/typography';
 

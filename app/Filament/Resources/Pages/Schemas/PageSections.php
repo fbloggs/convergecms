@@ -2,8 +2,10 @@
 
 namespace App\Filament\Resources\Pages\Schemas;
 
+use App\Filament\Forms\CardSlots;
 use App\Filament\Forms\DesignPanel;
 use App\Filament\Forms\MediaPicker;
+use App\Models\DesignComponent;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Builder;
 use Filament\Forms\Components\Builder\Block;
@@ -16,6 +18,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 
 /**
@@ -40,6 +43,7 @@ class PageSections
                 static::services(),
                 static::imageText(),
                 static::callToAction(),
+                static::cardGrid(),
                 static::contactForm(),
             ])
             ->collapsible()
@@ -223,6 +227,46 @@ class PageSections
                     ->helperText('Bold text is highlighted in gold on the dark style.'),
                 Toggle::make('divider')->label('Show divider under heading')->default(true),
                 ...static::button(),
+                static::anchor(),
+                DesignPanel::make(),
+            ]);
+    }
+
+    /** Cards made from a component (Content → Components), one form per card from its slots. */
+    protected static function cardGrid(): Block
+    {
+        return Block::make('card_grid')
+            ->label(fn (?array $state) => static::label('Card grid', $state))
+            ->icon(Heroicon::OutlinedRectangleGroup)
+            ->schema([
+                static::sectionName(),
+                TextInput::make('heading')->helperText('Optional heading above the cards. Also names this section in the editor.'),
+                static::richText('intro')->label('Intro text (optional)'),
+                Grid::make(2)->schema([
+                    Select::make('component_id')
+                        ->label('Card design')
+                        ->options(fn () => DesignComponent::orderBy('name')->pluck('name', 'id'))
+                        ->required()
+                        ->live()
+                        ->rules(['exists:design_components,id'])
+                        ->helperText('Designs are made under Content → Components.'),
+                    Select::make('columns')
+                        ->label('Cards per row')
+                        ->options([1 => '1', 2 => '2', 3 => '3', 4 => '4'])
+                        ->default(3)
+                        ->selectablePlaceholder(false)
+                        ->in([1, 2, 3, 4])
+                        ->helperText('Fewer on tablets and phones.'),
+                ]),
+                Repeater::make('cards')
+                    ->label('Cards')
+                    ->schema(fn (Get $get) => CardSlots::for($get('component_id')))
+                    ->visible(fn (Get $get) => filled($get('component_id')))
+                    ->itemLabel(fn (array $state, Get $get) => CardSlots::label($get('component_id'), $state))
+                    ->collapsible()
+                    ->cloneable()
+                    ->defaultItems(1)
+                    ->addActionLabel('Add card'),
                 static::anchor(),
                 DesignPanel::make(),
             ]);
