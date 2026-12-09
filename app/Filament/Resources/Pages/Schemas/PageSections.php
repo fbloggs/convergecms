@@ -6,6 +6,7 @@ use App\Filament\Forms\CardSlots;
 use App\Filament\Forms\DesignPanel;
 use App\Filament\Forms\MediaPicker;
 use App\Models\DesignComponent;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Builder;
 use Filament\Forms\Components\Builder\Block;
@@ -19,7 +20,9 @@ use Filament\Forms\Components\Toggle;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\HtmlString;
 
 /**
  * Page-builder sections for the "Sections" template.
@@ -30,6 +33,18 @@ use Filament\Support\Icons\Heroicon;
  */
 class PageSections
 {
+    /** One line per block for the "Add section" picker. */
+    public const DESCRIPTIONS = [
+        'hero' => 'A large banner with a title, short text and a button. Usually first.',
+        'text' => 'A heading followed by paragraphs of text.',
+        'features' => 'A row of boxes, each with an icon, a title and a sentence or two.',
+        'services' => 'Service or event times as cards, such as in person and online.',
+        'image_text' => 'A picture beside a heading, text and a link.',
+        'call_to_action' => 'A coloured band that invites visitors to do something.',
+        'card_grid' => 'Cards in a grid, using a design from Content → Components.',
+        'contact_form' => 'A form visitors use to send you a message. One per page.',
+    ];
+
     public const HEADING_HELP = 'Shown on the site. Also names this section in the editor, unless it has been renamed.';
 
     public static function make(): Builder
@@ -50,6 +65,9 @@ class PageSections
             ->cloneable()
             ->extraItemActions([static::saveAction(), static::renameAction()])
             ->blockNumbers(false)
+            // The picker shows a card per block (thumbnail, name, description): see blockLabel().
+            ->blockPickerColumns(['default' => 2, 'lg' => 4])
+            ->blockPickerWidth(Width::FourExtraLarge)
             ->addActionLabel('Add section')
             ->columnSpanFull();
     }
@@ -57,7 +75,7 @@ class PageSections
     protected static function hero(): Block
     {
         return Block::make('hero')
-            ->label(fn (?array $state) => static::label('Hero', $state))
+            ->label(static::blockLabel('hero', 'Hero'))
             ->icon(Heroicon::OutlinedPhoto)
             ->schema([
                 static::sectionName(),
@@ -81,7 +99,7 @@ class PageSections
     protected static function text(): Block
     {
         return Block::make('text')
-            ->label(fn (?array $state) => static::label('Heading + text', $state))
+            ->label(static::blockLabel('text', 'Heading + text'))
             ->icon(Heroicon::OutlinedBars3BottomLeft)
             ->schema([
                 static::sectionName(),
@@ -96,7 +114,7 @@ class PageSections
     protected static function features(): Block
     {
         return Block::make('features')
-            ->label(fn (?array $state) => static::label('Feature boxes', $state))
+            ->label(static::blockLabel('features', 'Feature boxes'))
             ->icon(Heroicon::OutlinedSquares2x2)
             ->schema([
                 static::sectionName(),
@@ -128,7 +146,7 @@ class PageSections
     protected static function services(): Block
     {
         return Block::make('services')
-            ->label(fn (?array $state) => static::label('Service times', $state))
+            ->label(static::blockLabel('services', 'Service times'))
             ->icon(Heroicon::OutlinedCalendarDays)
             ->schema([
                 static::sectionName(),
@@ -182,7 +200,7 @@ class PageSections
     protected static function imageText(): Block
     {
         return Block::make('image_text')
-            ->label(fn (?array $state) => static::label('Image + text', $state))
+            ->label(static::blockLabel('image_text', 'Image + text'))
             ->icon(Heroicon::OutlinedNewspaper)
             ->schema([
                 static::sectionName(),
@@ -212,7 +230,7 @@ class PageSections
     protected static function callToAction(): Block
     {
         return Block::make('call_to_action')
-            ->label(fn (?array $state) => static::label('Call to action', $state))
+            ->label(static::blockLabel('call_to_action', 'Call to action'))
             ->icon(Heroicon::OutlinedMegaphone)
             ->schema([
                 static::sectionName(),
@@ -236,7 +254,7 @@ class PageSections
     protected static function cardGrid(): Block
     {
         return Block::make('card_grid')
-            ->label(fn (?array $state) => static::label('Card grid', $state))
+            ->label(static::blockLabel('card_grid', 'Card grid'))
             ->icon(Heroicon::OutlinedRectangleGroup)
             ->schema([
                 static::sectionName(),
@@ -275,7 +293,7 @@ class PageSections
     protected static function contactForm(): Block
     {
         return Block::make('contact_form')
-            ->label(fn (?array $state) => static::label('Contact form', $state))
+            ->label(static::blockLabel('contact_form', 'Contact form'))
             ->icon(Heroicon::OutlinedEnvelope)
             ->schema([
                 static::sectionName(),
@@ -387,6 +405,22 @@ class PageSections
                 $component->rawState($items);
                 $component->callAfterStateUpdated();
             });
+    }
+
+    /**
+     * A block's label. Filament asks for it without state only in the "Add section"
+     * picker, which prints an HtmlString as HTML: there it is a card with a
+     * thumbnail and description. On a section it is the plain label() text.
+     */
+    protected static function blockLabel(string $type, string $name): Closure
+    {
+        return fn (?array $state = null) => $state === null
+            ? new HtmlString(view('filament.block-picker.card', [
+                'type' => $type,
+                'label' => $name,
+                'description' => static::DESCRIPTIONS[$type],
+            ])->render())
+            : static::label($name, $state);
     }
 
     /** Editor label: "Type: section name", else "Type: heading", else "Type". */
