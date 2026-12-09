@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Enums\MenuItemType;
 use App\Enums\PageStatus;
+use App\Enums\PageTemplate;
 use App\Enums\UserRole;
 use App\Filament\Resources\Menus\MenuResource;
 use App\Filament\Resources\Menus\Pages\EditMenu;
@@ -314,5 +315,28 @@ class FilamentAdminTest extends TestCase
         // Editors manage their own name/email/password on the profile page, which has no role field.
         $this->get('/admin/profile')->assertOk()->assertDontSee('Site Admin');
         $this->assertSame(UserRole::ContentEditor, $editor->refresh()->role);
+    }
+
+    public function test_page_settings_sit_in_a_card_above_full_width_content(): void
+    {
+        $this->actingAs($this->admin());
+        $page = Page::create(['title' => 'About us', 'slug' => 'about', 'status' => PageStatus::Published, 'template' => PageTemplate::Sections]);
+
+        // Edit: the card shows a one-line summary, and the page uses the full width.
+        $this->get(PageResource::getUrl('edit', ['record' => $page]))
+            ->assertOk()
+            ->assertSee('Page settings')
+            ->assertSee('Published · Sections (page builder) · /about')
+            ->assertSee('Page sections')
+            ->assertSee('fi-width-full', false);
+
+        Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+            ->fillForm(['title' => 'About'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertSame('About', $page->refresh()->title);
+
+        // Create: the card is open, since the title and template come first.
+        $this->get(PageResource::getUrl('create'))->assertOk()->assertSee('Page settings');
     }
 }
