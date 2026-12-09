@@ -70,7 +70,7 @@ class ComponentDesign
 
     public const HEADING_LEVELS = ['h2' => 'H2 (large section heading)', 'h3' => 'H3 (card title)', 'h4' => 'H4 (small)', 'p' => 'Not a heading (styled text)'];
 
-    public const HEADING_SIZES = ['small' => ['Small', '1.1rem'], 'medium' => ['Medium', '1.4rem'], 'large' => ['Large', '1.9rem'], 'xlarge' => ['Extra large', 'clamp(2rem, 4vw, 2.8rem)']];
+    public const HEADING_SIZES = ['xsmall' => ['Extra small', '0.9rem'], 'small' => ['Small', '1.1rem'], 'medium' => ['Medium', '1.4rem'], 'large' => ['Large', '1.9rem'], 'xlarge' => ['Extra large', 'clamp(2rem, 4vw, 2.8rem)']];
 
     public const TEXT_SIZES = ['small' => ['Small', '0.95rem'], 'normal' => ['Normal', '1.05rem'], 'large' => ['Large', '1.2rem']];
 

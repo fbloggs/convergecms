@@ -293,4 +293,51 @@ class ComponentsTest extends TestCase
         $this->assertSame('/open-day', $slots['button']['url']);
         $this->assertSame([$photo->id], MediaAsset::idsIn($page->fresh()->sections), 'Card images are tracked by the Media Library');
     }
+
+    public function test_rich_text_deep_inside_cards_and_rows_can_be_edited(): void
+    {
+        // Regression: card text lives 9 levels deep, and the rich-text editor sends
+        // updates deeper still (lists, links), past Livewire's default limit of 10.
+        $this->actingAs($this->admin());
+        $page = Page::create(['title' => 'Events', 'status' => PageStatus::Draft, 'template' => PageTemplate::Sections, 'sections' => [
+            ['type' => 'card_grid', 'data' => ['component_id' => $this->imageCard()->id, 'columns' => 3, 'cards' => [['slots' => []]]]],
+        ]]);
+
+        $lw = Livewire::test(EditPage::class, ['record' => $page->getRouteKey()]);
+        $section = array_key_first($lw->get('data.sections'));
+        $card = array_key_first($lw->get("data.sections.{$section}.data.cards"));
+        $body = "data.sections.{$section}.data.cards.{$card}.slots.text.body";
+
+        $lw->set($body, ['type' => 'doc', 'content' => [['type' => 'bulletList', 'content' => [['type' => 'listItem', 'content' => [
+            ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Bring a friend', 'marks' => [['type' => 'link', 'attrs' => ['href' => '/visit']]]]]],
+        ]]]]]])
+            ->set("{$body}.content.0.content.0.content.0.content.0.marks.0.attrs.href", '/welcome')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertStringContainsString('/welcome', json_encode($page->fresh()->sections));
+
+        // Text inside a row in the component designer is just as deep.
+        $lw = Livewire::test(EditDesignComponent::class, ['record' => $this->imageCard()->getRouteKey()]);
+        $lw->set('data.elements.r', ['type' => 'row', 'data' => ['key' => 'r', 'children' => ['t' => ['type' => 'text', 'data' => ['key' => 't']]]]])
+            ->set('data.elements.r.data.children.t.data.body.content.0.content.0.text', 'Deep')
+            ->assertHasNoErrors();
+    }
+
+    public function test_profile_card_is_ready_made_with_photo_name_role_bio_and_contact(): void
+    {
+        $profile = DesignComponent::firstWhere('name', 'Profile card');
+        $this->assertSame(['photo', 'name', 'role', 'bio', 'contact'], array_map(fn ($e) => $e['data']['key'], $profile->slots()));
+
+        $this->gridPage(['component_id' => $profile->id, 'cards' => [
+            ['slots' => ['name' => ['text' => 'Jane Smith'], 'role' => ['text' => 'Sunday school']]],
+            ['slots' => ['name' => ['text' => 'Tom Lee'], 'contact' => ['label' => 'Email Tom', 'url' => 'mailto:tom@example.com']]],
+        ]]);
+
+        $html = $this->get('/')->assertOk()->getContent();
+        $this->assertStringContainsString('cms-el cms-el-row', $html);
+        $this->assertMatchesRegularExpression('#<p class="cms-el cms-el-heading"[^>]*font-size: 0.9rem[^>]*>Sunday school</p>#', $html);
+        $this->assertMatchesRegularExpression('#href="/contact"\s*>Contact →</a>#', $html, 'Default link and label');
+        $this->assertMatchesRegularExpression('#href="mailto:tom@example.com"\s*>Email Tom →</a>#', $html);
+    }
 }

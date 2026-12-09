@@ -38,4 +38,21 @@ return [
         'cleanup' => true,
     ],
 
+    /*
+    | Payload limits (Livewire's protection against oversized requests).
+    | Same as Livewire's defaults except max_nesting_depth: rich text in the page
+    | builder sits deep in the form (page → section → card → slot → TipTap lists,
+    | list items, links …), e.g.
+    |   data.sections.{id}.data.cards.{id}.slots.{key}.body.content.0.content.0
+    |     .content.0.content.0.marks.0.attrs.href   (22 levels)
+    | Livewire's default of 10 broke saving cards with text (HTTP 500). The 1 MB
+    | max_size still bounds every request.
+    */
+    'payload' => [
+        'max_size' => 1024 * 1024,
+        'max_nesting_depth' => 32,
+        'max_calls' => 50,
+        'max_components' => 200,
+    ],
+
 ];
