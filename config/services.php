@@ -18,6 +18,13 @@ return [
         'key' => env('POSTMARK_API_KEY'),
     ],
 
+    // Claude, for "Draft with AI" in the page builder (App\Support\Ai).
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('ANTHROPIC_MODEL', 'claude-opus-5-5'),
+        'drafts_per_hour' => (int) env('AI_DRAFTS_PER_HOUR', 10),
+    ],
+
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],
