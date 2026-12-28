@@ -30,7 +30,8 @@
 
     @case('text')
         @php($body = CD::value($element, $slots, 'body', $preview))
-        @php($html = is_array($body) ? \App\Support\TiptapRenderer::toHtml($body) : (filled($body) ? '<p>'.e($body).'</p>' : ''))
+        {{-- The rich editor stores HTML or TipTap JSON; both are rendered and sanitized. --}}
+        @php($html = (is_array($body) || is_string($body)) ? \App\Support\TiptapRenderer::toHtml($body) : '')
         @if ($html !== '')
             <div{!! CD::textAttributes('text', $d) !!}><div class="cms-rich">{!! $html !!}</div></div>
         @endif

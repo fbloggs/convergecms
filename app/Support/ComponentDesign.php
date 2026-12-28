@@ -272,17 +272,30 @@ class ComponentDesign
         $data = $element['data'];
         $key = $data['key'] ?? null;
 
-        if (($data['slot'] ?? false) && $key !== null && filled($slots[$key][$field] ?? null)) {
+        if (($data['slot'] ?? false) && $key !== null && static::hasContent($slots[$key][$field] ?? null)) {
             return $slots[$key][$field];
         }
 
-        $own = $data[$field] ?? null;
-
-        if (filled($own) && ! (is_array($own) && TiptapRenderer::toHtml($own) === '')) {
+        if (static::hasContent($own = $data[$field] ?? null)) {
             return $own;
         }
 
         return $preview ? (self::SAMPLE[$element['type']] ?? null) : null;
+    }
+
+    /**
+     * Whether a value has content. Rich text counts as empty when it renders to no
+     * visible text (an editor left holding just "<p></p>" or an empty document).
+     */
+    protected static function hasContent(mixed $value): bool
+    {
+        if (is_array($value) || (is_string($value) && str_contains($value, '<'))) {
+            $html = TiptapRenderer::toHtml($value);
+
+            return trim(html_entity_decode(strip_tags($html, '<img>'))) !== '';
+        }
+
+        return filled($value);
     }
 
     /** Image URL and alt text for an image element, or null. */

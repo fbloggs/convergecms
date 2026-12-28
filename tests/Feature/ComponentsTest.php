@@ -340,4 +340,25 @@ class ComponentsTest extends TestCase
         $this->assertMatchesRegularExpression('#href="/contact"\s*>Contact →</a>#', $html, 'Default link and label');
         $this->assertMatchesRegularExpression('#href="mailto:tom@example.com"\s*>Email Tom →</a>#', $html);
     }
+
+    public function test_card_text_saved_as_html_renders_as_html_not_as_visible_tags(): void
+    {
+        // Regression: the rich editor saves HTML strings, which were escaped and showed "<p>".
+        $card = $this->imageCard();
+        $elements = $card->elements;
+        $elements[2]['data']['body'] = '<p>Default text</p>';
+        $card->update(['elements' => $elements]);
+
+        $this->gridPage(['component_id' => $card->id, 'cards' => [
+            ['slots' => ['text' => ['body' => '<p>Bible Class Thursdays at <strong>7:30pm</strong> on Zoom</p><script>alert(1)</script>']]],
+            ['slots' => ['text' => ['body' => '<p></p>']]],          // emptied editor: use the default
+        ]]);
+
+        $html = $this->get('/')->assertOk()->getContent();
+
+        $this->assertStringContainsString('<p>Bible Class Thursdays at <strong>7:30pm</strong> on Zoom</p>', $html);
+        $this->assertStringNotContainsString('&lt;p&gt;', $html);
+        $this->assertStringNotContainsString('<script>alert(1)', $html);
+        $this->assertStringContainsString('<p>Default text</p>', $html);
+    }
 }
